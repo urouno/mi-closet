@@ -151,8 +151,6 @@ button.fila:active,.fila .abre:active{background:var(--well)}
 .flecha{font-size:20px;line-height:1;color:var(--ink3)}
 .nm{display:block;font-weight:500;line-height:1.35}
 .sub{display:block;font-size:var(--f4);color:var(--ink2);line-height:1.4;margin-top:2px}
-.ico-fila{flex:none;width:24px;height:24px;color:var(--ink2);display:inline-flex;align-items:center;justify-content:center}
-.ico-fila svg{width:20px;height:20px}
 
 /* Muestra de color de una prenda: el color con el ícono de su tipo encima */
 .sw40{flex:none;width:44px;height:44px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--swline);position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center}
@@ -164,12 +162,12 @@ button.fila:active,.fila .abre:active{background:var(--well)}
 .estrella{font-size:var(--f4);margin-left:4px;color:var(--ochre)}
 
 /* Etiquetas de estado (Disponible, En pausa, No la tienes…): texto con borde fino */
-.badge{display:inline-flex;align-items:center;gap:4px;min-height:20px;padding:0 6px;border-radius:3px;border:1px solid currentColor;font-size:12px;font-weight:500;line-height:1;white-space:nowrap;vertical-align:middle}
+.badge{display:inline;font-size:var(--f4);font-weight:500;white-space:nowrap}
 .badge.ok{color:var(--sage)}
 .badge.pausa{color:var(--indigo)}
 .badge.oro{color:var(--ochre)}
 .badge.acc{color:var(--acc)}
-.badge.gris{color:var(--ink3);border-color:var(--line2)}
+.badge.gris{color:var(--ink3)}
 .badge.alerta{color:var(--ojo)}
 
 /* Botones: el principal es el único con color lleno */
@@ -228,7 +226,8 @@ button.fila:active,.fila .abre:active{background:var(--well)}
 .f-shoe i:first-child{border-radius:13px 8px 4px 4px}
 .lec+.lec{margin-top:12px}
 .lec .nm{margin-top:2px}
-.lec-resumen{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.lec-resumen{margin-top:10px}
+.lec-resumen .badge{display:block;line-height:1.5}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .duo figure{display:flex;flex-direction:column;align-items:center;gap:6px}
 .duo .escena{width:100%;padding:8px 0 6px}
@@ -289,8 +288,6 @@ button.fila:active,.fila .abre:active{background:var(--well)}
 .fav .paleta-mini i{width:16px;height:16px;border-radius:2px;box-shadow:inset 0 0 0 1px var(--swline)}
 .fav .bitacora{margin-top:10px;padding-left:10px;border-left:2px solid var(--line2);font-size:13px;line-height:1.45;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .fav .pie-fav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border-top:1px solid var(--line)}
-.fav .pie-fav .nota{display:flex;align-items:center;gap:6px}
-.fav .pie-fav .nota svg{width:15px;height:15px}
 
 /* Perfil */
 .heroe{position:relative}
@@ -600,7 +597,7 @@ let D = null;                     // última copia de los datos de Google Sheets
 let cola = ls.get(K.cola);        // cambios hechos en la app que aún no llegan a Google Sheets
 if (!Array.isArray(cola)) cola = [];
 let enVuelo = 0, enviando = false, cargando = false, promesaVaciar = null, genDatos = 0, relojSync;
-let guardadoHasta = 0;            // hasta cuándo se muestra «✓ Guardado» arriba
+let guardadoHasta = 0;            // hasta cuándo se muestra «Guardado» arriba
 
 async function pedir(url, opciones){
   const ctl = new AbortController(), reloj = setTimeout(() => ctl.abort(), 25000);
@@ -1220,19 +1217,12 @@ let marcada = null;     // prenda recién cambiada: su fila se resalta un moment
 const ICO_SYNC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.4 9A8 8 0 0 0 5.2 6.7M4.6 15a8 8 0 0 0 14.2 2.3"/><path d="M19.6 4.2V9h-4.8M4.4 19.8V15h4.8"/></svg>';
 const ICO_COR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.2-4.5-7.2-9.8A4.1 4.1 0 0 1 12 7.7a4.1 4.1 0 0 1 7.2 2.5C19.2 15.5 12 20 12 20z"/></svg>';
 const ICO_LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5"/></svg>';
-const ICO_CAM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.5-2h5.6l1.5 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.6" r="3.4"/></svg>';
 const ICO_LUPA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l4.5 4.5"/></svg>';
 const ICO_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const FLECHA = '<span class="flecha" aria-hidden="true">›</span>';
 const IC = (d, color) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${color ? ` style="color:${color}"` : ''}>${d}</svg>`;
 const ICO_ATRAS = IC('<path d="M14.5 6l-6 6 6 6"/>');
 const ICO_AJUSTES = IC('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>');
-const ICO_CAL = IC('<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v3.5M15.5 3.5v3.5"/>');
-const ICO_PALETA = IC('<path d="M12 3.8a8.2 8.2 0 0 0 0 16.4c1.1 0 1.7-.8 1.7-1.7 0-.9-.7-1.3-.7-2.1 0-.9.7-1.5 1.6-1.5h2a3.8 3.8 0 0 0 3.6-3.8c0-4-3.7-7.3-8.2-7.3z"/><circle cx="7.6" cy="11.2" r=".9"/><circle cx="10" cy="7.6" r=".9"/><circle cx="14.4" cy="7.7" r=".9"/>');
-const ICO_CIRCULOS = IC('<circle cx="9" cy="9.5" r="5"/><circle cx="15" cy="9.5" r="5"/><circle cx="12" cy="14.8" r="5"/>');
-const ICO_LISTA = IC('<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r=".9"/><circle cx="4.8" cy="12" r=".9"/><circle cx="4.8" cy="17.5" r=".9"/>');
-const ICO_NUBE = IC('<path d="M7 18.5h10.5a3.8 3.8 0 0 0 .6-7.6 5.6 5.6 0 0 0-10.9-1A4.3 4.3 0 0 0 7 18.5z"/>');
-const ICO_LIBRO = IC('<path d="M5 4.5h10.5a2 2 0 0 1 2 2v13H7a2 2 0 0 1-2-2z"/><path d="M5 17.5a2 2 0 0 1 2-2h10.5M9 8.5h5"/>');
 /* Un ícono por tipo de prenda, dibujado encima de su color */
 const PATH_CAT = {
   superior: '<path d="M8.5 4 4 6.6l1.7 3.6 2.3-1V20h8V9.2l2.3 1L20 6.6 15.5 4c-.5 1.3-1.9 2.2-3.5 2.2S9 5.3 8.5 4z"/>',
@@ -1453,7 +1443,7 @@ function filtrosActivosHoy(){
 function vHoy(){
   if (!az.listo) { sortear(); az.listo = true; }
   const m = az.modo, o = az.actual, filtros = filtrosActivosHoy(), extra = filtros.map(x => x.t).join(' · ');
-  const tipo = m === 'normal' ? 'Outfit' : o && o.superior ? 'Trabajo y cambio' : 'Trabajo';
+  const tipo = m === 'normal' ? '' : o && o.superior ? 'Trabajo y cambio' : 'Trabajo';
   const cuerpo = o ? `<section class="card outfit-card">
       <div class="cab-out"><span class="etq">${tipo}</span><span class="etq">${az.total > 1 ? fmtN(az.total) + ' posibles' : 'Única opción'}</span></div>
       ${az.nota ? `<p class="nota" style="margin-bottom:12px">${esc(az.nota)}</p>` : ''}
@@ -1508,21 +1498,20 @@ function vBloqueo(){
     <button class="btn sec" type="button" data-a="paleta-completa">Usar toda mi paleta</button></div>`;
 }
 function vCategoria(k){
-  const p = cats().find(c => c.key === k), { lista, disponibles, hayOtras } = opciones(k);
+  const p = cats().find(c => c.key === k), { lista } = opciones(k);
   const tarjeta = ({ c, ok, motivo }) => `<li><button type="button" class="opt ${sel[k] === c.id ? 'sel' : ''} ${ok ? '' : 'off'}" data-a="elegir" data-id="${esc(c.id)}" ${ok ? '' : 'disabled'} aria-pressed="${sel[k] === c.id}">
       <span class="swg ${hexOk(c.hex) ? '' : 'none'}" style="${fill(c)}">${half(c)}${icoCat(k, hexOk(c.hex) ? tinta(c.hex) : '')}</span>
       <span class="nm">${esc(c.nombre)}${estrella(c)}</span>
-      <span class="sub">${sel[k] === c.id ? '✓ Elegida' : ok ? (c.fija ? 'Opcional' : esc(c.familia || nomCat(k))) : motivo}</span></button></li>`;
+      <span class="sub">${sel[k] === c.id ? 'Elegida' : ok ? (c.fija ? 'Opcional' : esc(c.familia || nomCat(k))) : motivo}</span></button></li>`;
   /* Primero lo que sí se puede elegir; lo que no combina queda oculto hasta que lo pidas */
   const si_ = lista.filter(x => x.ok), no_ = lista.filter(x => !x.ok), abiertas = verOff || !si_.length;
-  const pal = hayOtras ? (disponibles === 1 ? 'combina' : 'combinan') : (disponibles === 1 ? 'disponible' : 'disponibles');
   const acts = [];
   if (total() > 0) acts.push(`<button type="button" class="link" data-a="completar">Completar al azar</button>`);
   if (p.opcional && !sel[k]) acts.push(`<button type="button" class="link" data-a="sin-cambio">Seguir sin playera de cambio</button>`);
   if (sel[k]) acts.push(`<button type="button" class="link" data-a="quitar" data-k="${k}">Quitar selección</button>`);
   return `<section class="mt2">
     <h2 class="h2">${esc(p.q)}</h2>
-    <p class="txt2 mt1">${disponibles} ${esc(disponibles === 1 ? p.n[0] : p.n[1])} ${hayOtras && disponibles ? (disponibles === 1 ? 'combina' : 'combinan') + ' con lo que elegiste' : pal}.${p.opcional ? ' Es opcional.' : ''}</p>
+    ${p.opcional ? '<p class="nota mt1">Opcional</p>' : ''}
     ${si_.length ? `<ul class="grid">${si_.map(tarjeta).join('')}</ul>` : ''}
     ${no_.length && si_.length ? `<div class="acciones mt2"><button type="button" class="link" data-a="ver-off" aria-expanded="${abiertas}">${abiertas ? 'Ocultar' : 'Ver'} ${no_.length === 1 ? 'la opción que no combina' : 'las ' + no_.length + ' que no combinan'}</button></div>` : ''}
     ${no_.length && abiertas ? `<ul class="grid">${no_.map(tarjeta).join('')}</ul>` : ''}
@@ -1540,7 +1529,7 @@ function ctxArmar(){
   if (vista === 'final' && completo()) {
     const fav = favDe(modo, outfitDeSel());
     return `<button class="cuadro" type="button" data-a="reiniciar">Empezar otro</button>
-      ${fav ? `<button class="btn hecho" type="button" data-a="favorito">✓ En favoritos</button>` : `<button class="btn prim" type="button" data-a="favorito">Guardar en favoritos</button>`}`;
+      ${fav ? `<button class="btn hecho" type="button" data-a="favorito">En favoritos</button>` : `<button class="btn prim" type="button" data-a="favorito">Guardar en favoritos</button>`}`;
   }
   return `<button class="cuadro" type="button" data-a="atras" ${historial.length ? '' : 'disabled'}>‹ Atrás</button>
     <span class="pista">${nOut(total())}</span>
@@ -1602,7 +1591,7 @@ function vFavoritos(){
             <span class="paleta-mini" aria-hidden="true">${coloresDe(m, o).map(h => `<i style="background:${h}"></i>`).join('')}</span>
             ${f.nota ? `<span class="bitacora">${esc(f.nota)}</span>` : ''}
           </span></button>
-        <div class="pie-fav"><span class="nota">${ICO_CAL}${f.ultimo_uso ? 'Última vez ' + cuandoFue(f.ultimo_uso) : f.fecha ? 'Guardado ' + cuandoFue(f.fecha) : 'Sin usar'}</span>
+        <div class="pie-fav"><span class="nota">${f.ultimo_uso ? 'Última vez ' + cuandoFue(f.ultimo_uso) : f.fecha ? 'Guardado ' + cuandoFue(f.fecha) : 'Sin usar'}</span>
           ${yaHoy ? '<span class="nota" style="color:var(--ok)">Usado hoy</span>' : `<button class="btn sec chico" type="button" data-a="fav-usado" data-id="${esc(f.id)}">Lo usé hoy</button>`}</div></article>`;
     }).join('')}</div>` : `<div class="vacio">Ningún favorito de este tipo.</div>`);
 }
@@ -1620,7 +1609,7 @@ function hojaFavorito(id){
       <div class="pila"><button class="btn sec" type="button" data-a="guardar-fav" data-id="${esc(f.id)}">Guardar nombre y nota</button></div>
     </details>
     <div class="acciones mt3"><button class="link peligro" type="button" data-a="fav-borrar" data-id="${esc(f.id)}">Quitar de favoritos</button></div>`,
-    yaHoy ? `<button class="btn hecho" type="button" disabled>✓ Usado hoy</button>` : `<button class="btn prim" type="button" data-a="fav-usado" data-id="${esc(f.id)}">Lo usé hoy</button>`);
+    yaHoy ? `<button class="btn hecho" type="button" disabled>Usado hoy</button>` : `<button class="btn prim" type="button" data-a="fav-usado" data-id="${esc(f.id)}">Lo usé hoy</button>`);
 }
 
 /* ---------- Inventario: primero categorías, luego prendas ---------- */
@@ -1762,11 +1751,10 @@ function vPerfil(){
   if (perfSub) return subPerfil();
   const sup = FUENTE.superior || [], estrellas = sup.filter(c => Number(c.nivel) === 5 && hexOk(c.hex));
   const avisosN = avisos.length + (cola.length ? 1 : 0);
-  const fila = (a, v, t, s, alerta, ico) => `<button type="button" class="fila" data-a="${a}" data-v="${esc(v)}">${ico ? `<span class="ico-fila">${ico}</span>` : ''}<span class="tx"><span class="nm">${esc(t)}</span>${s ? `<span class="sub ${alerta ? 'ojo' : ''}">${esc(s)}</span>` : ''}</span>${FLECHA}</button>`;
+  const fila = (a, v, t, s, alerta) => `<button type="button" class="fila" data-a="${a}" data-v="${esc(v)}"><span class="tx"><span class="nm">${esc(t)}</span>${s ? `<span class="sub ${alerta ? 'ojo' : ''}">${esc(s)}</span>` : ''}</span>${FLECHA}</button>`;
   const fichas = FICHAS.map(k => D.perfil.find(r => r.clave === k)).filter(r => r && String(r.valor) !== '').slice(0, 3);
   if (!fichas.some(r => r.clave === 'contraste')) fichas.push({ etiqueta: 'Contraste', valor: NIV_CONTRASTE[metaContraste()] });
   const evitar = D.evitar.map((e, i) => ({ e, i })).filter(({ e }) => hexOk(e.hex));
-  const icoGrupo = n => /preferencias/i.test(n) ? ICO_AJUSTES : /reglas/i.test(n) ? ICO_LIBRO : ICO_LISTA;
   return cabeza() + `<section class="card heroe"><div class="heroe-cab"><span class="etq">Análisis de color</span><button type="button" class="link" data-a="editar-analisis">Editar</button></div>
       <p class="estacion">${esc(pref.estacion || 'Sin estación')}</p>
       ${pref.resumen ? `<p class="txt2 mt1">${esc(pref.resumen)}</p>` : ''}
@@ -1775,12 +1763,12 @@ function vPerfil(){
         <div class="estrellas" data-g="estrellas">${estrellas.map(c => `<button type="button" data-a="ver-estrella" data-v="p:${esc(c.id)}"><b style="${fill(c)}"></b>${esc(corto(c.nombre))}</button>`).join('')}</div>` : ''}
       ${evitar.length ? `<span class="etq mt2">Evitar cerca de la cara</span><div class="evitar">${evitar.map(({ e, i }) => `<button type="button" data-a="ver-estrella" data-v="e:${i}"><i style="background:${e.hex}"></i>${esc(corto(e.nombre))}</button>`).join('')}</div>` : ''}</section>
     <div class="lista mt2">
-      ${fila('probador', '', 'Probador de color', 'Compara una foto con tu paleta', false, ICO_CAM)}
-      ${fila('perf-sub', 'paleta', 'Mi paleta', plural(sup.length, 'color', 'colores'), false, ICO_PALETA)}
-      ${fila('perf-sub', 'estilos', 'Estilos de combinación', '', false, ICO_CIRCULOS)}
+      ${fila('probador', '', 'Probador de color', 'Compara una foto con tu paleta')}
+      ${fila('perf-sub', 'paleta', 'Mi paleta', plural(sup.length, 'color', 'colores'))}
+      ${fila('perf-sub', 'estilos', 'Estilos de combinación')}
     </div>
-    <div class="lista mt2">${gruposPerfil().map(g => fila('perf-sub', g.n, g.n, '', false, icoGrupo(g.n))).join('')}
-      ${fila('perf-sub', 'conexion', 'Conexión con Google Sheets', avisosN ? (cola.length ? plural(cola.length, 'cambio sin enviar', 'cambios sin enviar') : plural(avisos.length, 'aviso', 'avisos') + ' en tus datos') : 'Todo al día', !!avisosN, ICO_NUBE)}</div>`;
+    <div class="lista mt2">${gruposPerfil().map(g => fila('perf-sub', g.n, g.n)).join('')}
+      ${fila('perf-sub', 'conexion', 'Conexión con Google Sheets', avisosN ? (cola.length ? plural(cola.length, 'cambio sin enviar', 'cambios sin enviar') : plural(avisos.length, 'aviso', 'avisos') + ' en tus datos') : 'Todo al día', !!avisosN)}</div>`;
 }
 function inspector(key){
   if (!key) return '';
@@ -1868,7 +1856,7 @@ function hojaEditarAnalisis(){
 function hojaProbador(){
   abrirHoja('Probador de color', `
     <p class="txt2">Toma una foto con luz de día y toca la tela.</p>
-    <div class="pila" style="margin-top:16px"><button class="btn prim" type="button" data-a="elegir-foto">${ICO_CAM}Tomar o elegir foto</button></div>
+    <div class="pila" style="margin-top:16px"><button class="btn prim" type="button" data-a="elegir-foto">Tomar o elegir foto</button></div>
     <input type="file" id="pr-foto" class="vh" accept="image/*">
     <div class="lienzo" id="pr-lienzo" hidden><canvas id="pr-canvas"></canvas><i class="mira" id="pr-mira" hidden></i></div>
     <details class="mas"><summary>O escribe el color a mano ${FLECHA}</summary><div class="campo"><div class="color-in">
@@ -1995,9 +1983,9 @@ function toast(msg, ms, accion){
   t.classList.add('ver');
   clearTimeout(relojToast); relojToast = setTimeout(() => t.classList.remove('ver'), ms || 2500);
 }
-/* Confirmación en el mismo botón: se pone «✓ …» y luego sigue */
+/* Confirmación en el mismo botón: cambia su texto y luego sigue */
 function confirmar(btn, texto, despues){
-  if (btn) { btn.classList.remove('prim', 'sec'); btn.classList.add('hecho'); btn.textContent = '✓ ' + texto; btn.disabled = true; }
+  if (btn) { btn.classList.remove('prim', 'sec'); btn.classList.add('hecho'); btn.textContent = texto; btn.disabled = true; }
   setTimeout(() => { try { despues(); } catch (e) { console.error(e); } }, 700);
 }
 
@@ -2037,7 +2025,7 @@ function preferenciasIniciales(){
 /* ============================================================
    6. ACCIONES Y ARRANQUE
    Cada acción responde al instante: el interruptor cambia,
-   el botón se marca con ✓ o la fila se resalta.
+   el botón cambia su texto o la fila se resalta.
    ============================================================ */
 const encender = (el, on) => el.setAttribute('aria-checked', String(!!on));
 const irA = t => { tab = t; invSub = null; perfSub = null; $('toast').classList.remove('ver'); render(); subir(); };
@@ -2165,7 +2153,7 @@ const ACC = {
     if (tab === 'inventario' && invVista === 'falta' && !invSub) {
       const f = el.closest('.fila'), s = f && f.querySelector('.sub');
       if (f) f.classList.toggle('hecha', p.tengo);
-      if (s) { if (!s.dataset.orig) s.dataset.orig = s.textContent; s.textContent = p.tengo ? '✓ Ya la tienes' : s.dataset.orig; }
+      if (s) { if (!s.dataset.orig) s.dataset.orig = s.textContent; s.textContent = p.tengo ? 'Ya la tienes' : s.dataset.orig; }
       const r = $('resumen'); if (r) r.outerHTML = htmlResumen();
       return;
     }
