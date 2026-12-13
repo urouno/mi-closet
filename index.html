@@ -887,6 +887,20 @@ function peso(o, m){
   if (si(pref.azar_contraste)) { const c = contraste(o, m === 'trabajo' ? 'trabajo' : 'superior'); if (c) w *= [1.6, 1.25, .85, .6][c.dist]; }
   return w;
 }
+/* El azar solo saca outfits de tu contraste. Si ninguno llega, los más cercanos
+   (a igual distancia, mejor pasarse que quedarse corto). Se apaga con
+   Perfil → azar_solo_mi_contraste = FALSE. */
+const NO = v => v === false || v === 'false' || v === 'FALSE';
+function alContraste(pool, m){
+  if (NO(pref.azar_solo_mi_contraste) || !pool.length) return { pool, nota: '' };
+  const cat = m === 'trabajo' ? 'trabajo' : 'superior', meta = metaContraste();
+  const nota_ = c => c ? c.dist * 2 + (c.i < meta ? 1 : 0) : 99;
+  const notas = pool.map(o => nota_(contraste(o, cat))), mejor = Math.min(...notas);
+  if (mejor === 99) return { pool, nota: '' };
+  const f = pool.filter((o, j) => notas[j] === mejor);
+  const nota = mejor === 0 ? '' : 'Con estas opciones ningún outfit llega a tu contraste (' + NIV_CONTRASTE[meta].toLowerCase() + '); van los más cercanos.';
+  return { pool: f, nota };
+}
 function elegirConPeso(lista, m){
   const pesos = lista.map(o => peso(o, m));
   let r = Math.random() * pesos.reduce((a, b) => a + b, 0);
@@ -1141,7 +1155,8 @@ function poolHoy(){
     const f = pool.filter(o => az.fijas.every(k => igual(o, ant, k)));
     if (f.length) pool = f; else { nota = 'Con las prendas fijadas ya no hay opciones; se soltaron.'; az.fijas = []; }
   }
-  return { pool, nota };
+  const k = alContraste(pool, m);
+  return { pool: k.pool, nota: nota || k.nota };
 }
 function recalcularTotalHoy(){
   if (!az.actual) { az.total = 0; return; }
@@ -2059,7 +2074,7 @@ const ACC = {
     let pool = filtrar(sel);
     if (modo === 'trabajo' && !sel.superior && !sinCambio && si(pref.trabajo_con_cambio)) { const c = porEstilo(COMBINADOS.filter(o => coincide(o, sel)), modo, estiloArmar); if (c.length) pool = c; }
     if (!pool.length) return;
-    ponerEnSel(elegirConPeso(pool, modo));
+    ponerEnSel(elegirConPeso(alContraste(pool, modo).pool, modo));
     if (modo === 'trabajo' && !sel.superior) sinCambio = true;
     ir('final');
   },
