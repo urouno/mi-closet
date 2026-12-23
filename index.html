@@ -27,6 +27,7 @@
 :root{
   --bg:#FFFFFF; --surface:#FFFFFF; --well:#F3F3F2; --stage:#F3F3F2; --ink:#1A1A1A; --ink2:#4D4D4D; --ink3:#6F6F6F; --line:#E2E2DF; --line-in:#EDEDEA; --line2:#C8C8C4;
   --swline:rgba(0,0,0,.14); --ojo:#B3261E; --ok:#2F6B3B;
+  --blanco:#FFFFFF; --pliegue:rgba(0,0,0,.2); --velo:rgba(0,0,0,.4); --borde-mira:rgba(0,0,0,.6); /* iguales en claro y oscuro */
   --sage:#2F6B3B; --sage-w:transparent; --ochre:#7F5A00; --ochre-w:transparent; --indigo:#3A4A63; --indigo-w:transparent; --rose-w:transparent;
   --accent:#1A1A1A; --accent-claro:#BDBDBD; --acc:var(--accent); --on-acc:#FFFFFF; --acc-rgb:26,26,26; --accc-rgb:189,189,189; --acc-w:rgba(var(--acc-rgb),.07); --acc-12:transparent;
   --seg-on:var(--ink); --seg-tx:var(--bg);
@@ -82,15 +83,15 @@ body.con-ctx .wrap{padding-bottom:calc(var(--tabs) + env(safe-area-inset-bottom,
 .mt1{margin-top:8px}.mt2{margin-top:16px}.mt3{margin-top:24px}
 
 /* Encabezado: nombre de la app + estado de guardado; luego el título de la pantalla */
-.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0 8px;min-height:56px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 0 6px;min-height:56px}
 .marca{display:flex;align-items:baseline;gap:8px;min-width:0}
 .marca b{font-size:17px;font-weight:600;line-height:1.2;letter-spacing:-.01em}
 .marca small{font-size:var(--f4);color:var(--ink3)}
 .titulo-desk{display:none;font-size:26px;font-weight:600;line-height:1.2;letter-spacing:-.01em;color:var(--ink)}
 .cabeza{padding:4px 0 12px}
-.atras{display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 10px 0 4px;margin-left:-4px;border-radius:var(--r);font-size:15px;font-weight:500;color:var(--ink)}
+.atras{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 10px 0 4px;margin-left:-4px;border-radius:var(--r);font-size:15px;font-weight:500;color:var(--ink)}
 .atras svg{width:18px;height:18px}
-.estado{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:40px;min-height:40px;padding:0 8px;border-radius:var(--r);
+.estado{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;margin-right:-2px;padding:0 8px;border-radius:var(--r);
   font-size:var(--f4);font-weight:500;color:var(--ink2)}
 .estado svg{width:18px;height:18px}
 .estado[data-estado="pendiente"]{color:var(--ojo)}
@@ -108,13 +109,13 @@ body.con-ctx .wrap{padding-bottom:calc(var(--tabs) + env(safe-area-inset-bottom,
 .ajustes[data-on="1"]{border-color:var(--acc);color:var(--acc)}
 
 /* Filtros activos en Hoy (se quitan con un toque) */
-.filtros-hoy{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.filtros-hoy{display:flex;flex-wrap:wrap;gap:12px 6px;margin-top:8px}
 .filtro-chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 8px 0 10px;border-radius:4px;border:1px solid var(--line2);color:var(--ink);font-size:13px;font-weight:500}
 .filtro-chip svg{width:12px;height:12px;color:var(--ink3)}
 
 /* Opciones con desplazamiento horizontal (estilos, filtros, familias) */
 .rotulo{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:20px;min-height:24px}
-.rotulo .link{min-height:40px;margin:-8px 0;font-size:var(--f4)}
+.rotulo .link{margin:-12px 0 -8px;font-size:var(--f4)}
 .pills{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;margin:6px -16px 0;padding:0 16px 2px;scroll-padding:0 16px}
 .pills::-webkit-scrollbar{display:none}
 .pill{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px 0 8px;border-radius:4px;border:1px solid var(--line2);font-size:14px;font-weight:500;color:var(--ink2);white-space:nowrap}
@@ -185,9 +186,9 @@ button.fila:active,.fila .abre:active{background:var(--well)}
 /* Interruptor */
 .switch{flex:none;width:48px;height:28px;border-radius:14px;background:var(--line2);position:relative}
 .switch::after{content:"";position:absolute;inset:-8px -2px} /* mismo dibujo, 44 px para el dedo */
-.switch i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .12s}
+.switch i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--blanco);transition:transform .12s}
 .switch[aria-checked="true"]{background:var(--ink)}
-.switch[aria-checked="true"] i{left:23px;background:var(--bg)}
+.switch[aria-checked="true"] i{transform:translateX(20px);background:var(--bg)}
 
 /* Barra de progreso */
 .barra{height:4px;background:var(--line);overflow:hidden}
@@ -212,17 +213,17 @@ button.fila:active,.fila .abre:active{background:var(--well)}
 .fig .lentes{width:56px;height:24px;margin-bottom:6px}
 .f-top{width:120px;height:104px;border-radius:30px 30px 6px 6px;display:flex;overflow:hidden;box-shadow:inset 0 0 0 1px var(--swline);position:relative}
 .f-top .ly{width:26%;position:relative}
-.f-top .izq{box-shadow:inset -1px 0 0 rgba(0,0,0,.2)}
-.f-top .der{box-shadow:inset 1px 0 0 rgba(0,0,0,.2)}
+.f-top .izq{box-shadow:inset -1px 0 0 var(--pliegue)}
+.f-top .der{box-shadow:inset 1px 0 0 var(--pliegue)}
 .f-top .tp{flex:1}
 .f-top .cuello{position:absolute;left:50%;top:-1px;width:34px;height:12px;margin-left:-17px;border-radius:0 0 17px 17px;background:var(--stage);box-shadow:inset 0 -1px 0 var(--swline)}
-.f-top .w{position:absolute;right:8px;bottom:12px;width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.18)}
+.f-top .w{position:absolute;right:8px;bottom:12px;width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 2px var(--pliegue)}
 .f-belt{width:112px;height:9px;box-shadow:inset 0 0 0 1px var(--swline);position:relative}
-.f-belt b{position:absolute;left:50%;top:-1px;width:13px;height:11px;margin-left:-6.5px;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.f-belt b{position:absolute;left:50%;top:-1px;width:13px;height:11px;margin-left:-6.5px;border-radius:2px;box-shadow:0 0 0 1px var(--pliegue)}
 .f-pant{width:112px;height:120px;display:flex;gap:8px}
 .f-pant i{flex:1;border-radius:0 0 4px 4px;box-shadow:inset 0 0 0 1px var(--swline)}
 .f-sock{width:112px;height:8px;display:flex;justify-content:space-around;padding:0 8px}
-.f-sock i{width:36px;box-shadow:inset 0 1px 0 rgba(0,0,0,.22),inset 0 0 0 1px var(--swline)}
+.f-sock i{width:36px;box-shadow:inset 0 1px 0 var(--pliegue),inset 0 0 0 1px var(--swline)}
 .f-shoe{width:120px;display:flex;justify-content:space-between;position:relative}
 .f-shoe i{width:52px;height:17px;border-radius:8px 13px 4px 4px;box-shadow:inset 0 0 0 1px var(--swline)}
 .f-shoe i:first-child{border-radius:13px 8px 4px 4px}
@@ -268,7 +269,7 @@ button.fila:active,.fila .abre:active{background:var(--well)}
 /* Sugerencia con una acción */
 .consejo{margin-top:16px;padding:12px 14px;border-left:2px solid var(--ink);color:var(--ink)}
 .consejo .tx{font-size:14px;line-height:1.45}
-.consejo .link{min-height:32px;margin-top:2px}
+.consejo .link{margin:-4px 0 -6px}
 
 /* Armar: pasos */
 .paso{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);margin:8px -16px 0;padding:10px 16px 8px;border-bottom:1px solid var(--line)}
@@ -314,7 +315,7 @@ button.fila:active,.fila .abre:active{background:var(--well)}
 /* Perfil */
 .heroe{position:relative}
 .heroe-cab{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.heroe-cab .link{min-height:36px;margin:-6px 0;font-size:var(--f4)}
+.heroe-cab .link{min-width:44px;justify-content:flex-end;margin:-10px 0;font-size:var(--f4)}
 .heroe .estacion{font-size:22px;font-weight:600;line-height:1.2;letter-spacing:-.01em;margin-top:2px}
 .datos3{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin-top:14px;border-top:1px solid var(--line-in)}
 .datos3>div{padding:8px 0 0}
@@ -324,7 +325,7 @@ button.fila:active,.fila .abre:active{background:var(--well)}
 .estrellas::-webkit-scrollbar{display:none}
 .estrellas button{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;width:60px;font-size:12px;color:var(--ink2);text-align:center;line-height:1.25}
 .estrellas button b{width:56px;height:56px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--swline)}
-.evitar{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.evitar{display:flex;flex-wrap:wrap;gap:12px 6px;margin-top:6px}
 .evitar button{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px 0 6px;border-radius:4px;border:1px solid var(--line);font-size:13px;color:var(--ink2)}
 .evitar button:active{background:var(--well)}
 .evitar button i{width:18px;height:18px;border-radius:2px;box-shadow:inset 0 0 0 1px var(--swline);position:relative;overflow:hidden;flex:none}
@@ -379,8 +380,8 @@ button.fila:active,.fila .abre:active{background:var(--well)}
 .color-in input[type=color]{width:52px;height:46px;border:1px solid var(--line2);border-radius:var(--r);background:var(--surface);padding:3px}
 .buscar{position:relative;display:block;margin-top:12px}
 .buscar>svg{position:absolute;left:12px;top:50%;width:18px;height:18px;margin-top:-9px;color:var(--ink3);pointer-events:none}
-.buscar input{min-height:42px;padding:8px 40px 8px 38px}
-.buscar .limpiar{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:var(--r);display:inline-flex;align-items:center;justify-content:center;color:var(--ink3)}
+.buscar input{min-height:44px;padding:8px 44px 8px 38px}
+.buscar .limpiar{position:absolute;right:0;top:0;width:44px;height:44px;border-radius:var(--r);display:inline-flex;align-items:center;justify-content:center;color:var(--ink3)}
 .buscar .limpiar svg{width:16px;height:16px}
 details.mas{margin-top:24px}
 details.mas>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:48px;font-weight:500;cursor:pointer;border-top:1px solid var(--line);padding-top:6px}
@@ -390,7 +391,7 @@ details.mas[open]>summary .flecha{transform:rotate(90deg)}
 /* Probador de color */
 .lienzo{position:relative;margin-top:16px;border-radius:4px;overflow:hidden;background:var(--well)}
 .lienzo canvas{display:block;width:100%;height:auto}
-.mira{position:absolute;width:32px;height:32px;margin:-16px 0 0 -16px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.6);pointer-events:none}
+.mira{position:absolute;width:32px;height:32px;margin:-16px 0 0 -16px;border-radius:50%;border:2px solid var(--blanco);box-shadow:0 0 0 1px var(--borde-mira);pointer-events:none}
 
 /* Vacíos */
 .vacio{margin-top:24px;padding:20px 0;border-top:1px solid var(--line);color:var(--ink2)}
@@ -419,7 +420,7 @@ details.mas[open]>summary .flecha{transform:rotate(90deg)}
 .tabs .marca-lado{display:none}
 
 /* Hoja inferior: aparece sin animación */
-.velo{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.4)}
+.velo{position:fixed;inset:0;z-index:20;background:var(--velo)}
 .hoja{position:fixed;left:0;right:0;bottom:0;z-index:21;max-height:90%;max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--bg);border-radius:10px 10px 0 0}
 .hoja .in{max-width:560px;margin:0 auto;padding:0 16px}
 .hoja .tope{position:sticky;top:0;z-index:2;background:var(--bg);margin:0 -16px;padding:8px 16px;touch-action:none}
@@ -427,7 +428,7 @@ details.mas[open]>summary .flecha{transform:rotate(90deg)}
 .asa{width:36px;height:4px;border-radius:2px;background:var(--line2);margin:0 auto 8px}
 .cab{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px}
 .cab h2{font-size:19px;font-weight:600;line-height:1.25;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cerrar{flex:none;width:40px;height:40px;margin-right:-8px;border-radius:var(--r);display:inline-flex;align-items:center;justify-content:center;color:var(--ink2)}
+.cerrar{flex:none;width:44px;height:44px;margin-right:-10px;border-radius:var(--r);display:inline-flex;align-items:center;justify-content:center;color:var(--ink2)}
 .cerrar svg{width:18px;height:18px}
 .hoja .cuerpo{padding:8px 0 calc(24px + env(safe-area-inset-bottom,0px))}
 .hoja .pie{position:sticky;bottom:0;z-index:2;background:var(--bg);border-top:1px solid var(--line);margin:0 -16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))}
@@ -467,6 +468,9 @@ body.con-ctx .toast{bottom:calc(var(--tabs) + env(safe-area-inset-bottom,0px) + 
 button.chip{min-height:36px;border-color:var(--line2)}
 .lec .chip{margin-top:6px;white-space:normal;text-align:left;padding:4px 8px 4px 6px;line-height:1.3}
 .hoja:focus{outline:none}
+/* Botones de dibujo chico: el área para el dedo mide 44 px sin agrandarlos */
+.filtro-chip,.evitar button,button.chip,.toast button{position:relative}
+.filtro-chip::after,.evitar button::after,button.chip::after,.toast button::after{content:"";position:absolute;inset:-7px 0}
 
 /* Con ratón: las cosas que se pueden tocar responden al pasar el cursor */
 @media (hover:hover){
@@ -1370,6 +1374,15 @@ function pintarSync(){
 }
 
 /* Si una pantalla falla al dibujarse (por un dato raro de la hoja), se avisa en vez de dejar la app en blanco */
+/* Con teclado: al repintar, los botones son otros. Se recuerda cuál tenía el foco (su data-a, data-id…) para volver al mismo. */
+const rastro = el => {
+  const s = el.tagName === 'BUTTON' ? [...el.attributes].filter(a => /^data-(a|id|k|n|v|ctx)$/.test(a.name)).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join('') : '';
+  return { el, s, i: s ? [...document.querySelectorAll(s)].indexOf(el) : 0 };
+};
+const volverA = r => {
+  const el = r.el.isConnected ? r.el : r.s && document.querySelectorAll(r.s)[r.i];
+  if (el && el !== document.activeElement) el.focus({ preventScroll: true });
+};
 function render(){
   if (!D) return;
   try { pintar(); }
@@ -1381,6 +1394,7 @@ function render(){
   }
 }
 function pintar(){
+  const foco = rastro(document.activeElement || document.body);
   document.querySelectorAll('#tabs button').forEach(b => b.dataset.tab === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   /* Las filas que se deslizan de lado (estilos, familias) no regresan al inicio al tocar una opción */
   const sx = {}; document.querySelectorAll('#pantalla [data-g]').forEach(el => { sx[el.dataset.g] = el.scrollLeft; });
@@ -1392,7 +1406,7 @@ function pintar(){
   const barra = tab === 'armar' ? ctxArmar() : tab === 'hoy' ? ctxHoy() : '';
   $('ctx').hidden = !barra; $('ctx-in').innerHTML = barra;
   document.body.classList.toggle('con-ctx', !!barra);
-  pintarSync();
+  pintarSync(); volverA(foco);
   /* Confirmación visual: la prenda que acabas de cambiar se resalta un momento */
   if (marcada) {
     const el = document.querySelector(`.pz[data-k="${marcada}"]`); marcada = null;
@@ -2081,7 +2095,7 @@ const Borrador = (() => {
 })();
 function abrirHoja(titulo, cuerpo, pie){
   const h = $('hoja'), yaAbierta = !h.hidden, st = h.scrollTop;
-  if (!yaAbierta && document.activeElement && document.activeElement !== document.body) ultimoFoco = document.activeElement;
+  if (!yaAbierta && document.activeElement && document.activeElement !== document.body) ultimoFoco = rastro(document.activeElement);
   $('hoja-in').innerHTML = `<div class="tope" id="tope"><div class="asa"></div><div class="cab"><h2 id="hoja-titulo">${esc(titulo)}</h2><button type="button" class="cerrar" data-a="cerrar" aria-label="Cerrar">${ICO_X}</button></div></div>
     <div class="cuerpo">${cuerpo}</div>${pie ? `<div class="pie">${pie}</div>` : ''}`;
   h.style.transform = ''; $('velo').style.opacity = '';
@@ -2104,7 +2118,7 @@ function abrirHoja(titulo, cuerpo, pie){
 function cerrarHoja(){
   const h = $('hoja'); $('velo').hidden = true; h.hidden = true; h.style.transform = ''; $('velo').style.opacity = ''; fnConfirmar = null;
   if (document.body.classList.contains('bloq')) { document.body.classList.remove('bloq'); document.body.style.top = ''; window.scrollTo(0, scrollGuardado); }
-  if (ultimoFoco && ultimoFoco.isConnected) { try { ultimoFoco.focus({ preventScroll: true }); } catch (e) {} }
+  if (ultimoFoco) volverA(ultimoFoco);
   ultimoFoco = null;
 }
 function hojaConfirmar(titulo, mensaje, textoOk, fn){
