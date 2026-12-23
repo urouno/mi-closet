@@ -1948,7 +1948,7 @@ function subPerfil(){
     const et = esc(r.etiqueta || r.clave);
     if (r.tipo === 'si_no') return `<div class="fila"><span class="tx nm">${et}</span>${sw('pref-sw', si(r.valor), `data-k="${esc(r.clave)}"`, r.etiqueta)}</div>`;
     if (r.tipo === 'lista') { const ops = String(r.opciones || '').split('|').filter(Boolean); if (ops.indexOf(String(r.valor)) < 0) ops.unshift(String(r.valor));
-      if (ops.length <= 3) return `<div class="fila con-seg"><span class="tx nm">${et}</span>${seg('pref:' + esc(r.clave), ops.map(v => [v, v]), r.valor, r.etiqueta)}</div>`;
+      if (ops.length <= 3) return `<div class="fila con-seg"><span class="tx nm">${et}</span>${seg('pref:' + esc(r.clave), ops.filter(Boolean).map(v => [v, v]), r.valor, r.etiqueta)}</div>`;
       return `<div class="fila"><span class="tx nm">${et}</span><select data-c="perfil" data-k="${esc(r.clave)}" aria-label="${et}">${ops.map(v => `<option ${String(r.valor) === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></div>`; }
     if (r.tipo === 'color') { const ops = sup.filter(c => Number(c.nivel) === 5 && hexOk(c.hex) && luz(c.hex) < 50);
       return `<div class="fila"><span class="tx nm">${et}</span><span class="colores">${ops.map(c => `<button type="button" data-a="color-app" data-v="${c.hex}" style="${fill(c)}" aria-pressed="${mismoHex(r.valor, c.hex)}" aria-label="${esc(c.nombre)}"></button>`).join('')}</span></div>`; }
