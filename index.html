@@ -616,7 +616,7 @@ button.chip{min-height:36px;border-color:var(--line2)}
 /* ============================================================
    1. ALMACÉN LOCAL Y API
    ============================================================ */
-const K = { url: 'micloset.url', datos: 'micloset.datos', cola: 'micloset.cola', tema: 'micloset.tema' };
+const K = { url: 'micloset.url', datos: 'micloset.datos', cola: 'micloset.cola', tema: 'micloset.tema', vuelo: 'micloset.vuelo' };
 const ls = {
   get(k){ try { const v = localStorage.getItem(k); return v == null ? null : JSON.parse(v); } catch (e) { return null; } },
   set(k, v){
@@ -721,12 +721,17 @@ function vaciar(){
     let ok = true;
     try {
       while (cola.length && API) {
+        /* El envío anterior se quedó sin respuesta: antes de repetirlo se revisa qué sí llegó */
+        if (ls.get(K.vuelo) && !(await quitarRepetidos())) { ok = false; break; }
+        if (!cola.length) break;
         enVuelo = cola.length; pintarSync();
         const lote = cola.slice(0, enVuelo);
         let r = null;
+        ls.set(K.vuelo, true);
         try { r = await apiEscribir(lote.length === 1 ? lote[0] : { action: 'batch', ops: lote }); }
         catch (e) { r = null; }   // sin señal, sin respuesta o respuesta rara: se queda en la cola
         if (!r) { ok = false; break; }
+        ls.set(K.vuelo, false);
         /* El script no pudo escribir porque la hoja estaba ocupada: no guardó nada, así que todo sigue en la cola y se reintenta solo */
         if (r.ok !== true && /ocupada/i.test(r.error || '')) { ok = false; clearTimeout(relojOcupada); relojOcupada = setTimeout(vaciar, 10000); break; }
         cola = cola.slice(lote.length); ls.set(K.cola, cola);
@@ -744,6 +749,22 @@ function vaciar(){
     pintarSync(); return ok;
   })();
   return promesaVaciar;
+}
+/* Google pudo guardar un envío y perderse solo su respuesta. Repetir un cambio no daña, salvo agregar un
+   favorito (quedaría doble) o quitarlo (avisaría un rechazo falso): esos se comparan contra la hoja. */
+async function quitarRepetidos(){
+  if (!cola.some(o => o.action === 'favorito.add' || o.action === 'favorito.delete')) return true;
+  let d = null;
+  try { d = await apiLeer(API, 'load'); } catch (e) { return false; }
+  if (!datosValidos(d)) return false;
+  const hay = new Set((d.favoritos || []).map(f => String(f.id)));
+  cola = cola.filter(o => {
+    if (o.action === 'favorito.add') { const id = String(o.favorito.id); if (hay.has(id)) return false; hay.add(id); }
+    if (o.action === 'favorito.delete' && !hay.delete(String(o.id))) return false;
+    return true;
+  });
+  ls.set(K.cola, cola);
+  return true;
 }
 function descartarCola(){
   if (enviando) { toast('Espera a que termine el envío en curso.'); return; }
@@ -2619,6 +2640,8 @@ $('setup-url').addEventListener('keydown', e => { if (e.key === 'Enter') conecta
 $('setup-cancel').addEventListener('click', mostrarApp);
 /* Reintenta lo pendiente al recuperar señal o al volver a la app */
 window.addEventListener('online', vaciar);
+/* Si falló Google sin que el teléfono notara que se fue la señal, se vuelve a intentar con la app abierta */
+setInterval(() => { if (cola.length && !document.hidden && navigator.onLine !== false) vaciar(); }, 30000);
 /* Si la copia del teléfono tiene más de 30 minutos, se trae la hoja sola al abrir o volver a la app */
 const AUTO_MS = 30 * 60 * 1000;
 function autoActualizar(){
