@@ -258,8 +258,9 @@ button.fila:active,.fila .abre:active{background:var(--well)}
 
 /* Tarjeta del outfit */
 .outfit-card{margin-top:16px;padding:14px 16px}
-.outfit-card .cab-out{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+.outfit-card .cab-out{display:flex;flex-wrap:wrap;align-items:baseline;gap:16px 8px;margin-bottom:8px}
 .outfit-card .cab-out .etq:empty{display:none}
+.outfit-card .cab-out .plan{flex:none;margin:-12px 0 -12px auto;font-size:var(--f4);white-space:nowrap}
 .outfit-card .cab-out .etq+.etq{font-variant-numeric:tabular-nums}
 .outfit-card .lista.plana{margin:14px -16px -14px}
 .outfit-card .lista.plana .fila{min-height:54px;padding:6px 16px}
@@ -1231,7 +1232,9 @@ function sortear(){
 const outfitDeFav = f => { const o = {}; CAMPOS.forEach(k => { o[k] = f[k] || null; }); return o; };
 const modoDeFav = f => f.modo === 'trabajo' ? 'trabajo' : 'normal';
 const favDe = (m, o) => D.favoritos.find(f => modoDeFav(f) === m && clave(outfitDeFav(f)) === clave(o));
-function hoy(){ const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+const fechaISO = d => { const p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+function hoy(){ return fechaISO(new Date()); }
+function manana(){ const d = new Date(); d.setDate(d.getDate() + 1); return fechaISO(d); }
 function nombreAuto(m, o){
   const arriba = m === 'trabajo' ? IDX.trabajo[o.trabajo] : IDX.superior[o.superior], pa = IDX.pantalon[o.pantalon];
   if (!arriba || !pa) return m === 'trabajo' ? 'Outfit de trabajo' : 'Outfit';
@@ -1292,6 +1295,44 @@ function deshacerPuesto(r){
   favPuesto(r.e, false);
   if (r.previo) { ps.push(r.previo); favPuesto(r.previo, true); }
   guardarPuestos(ps);
+}
+
+/* «Fijar para mañana»: un outfit apartado para el día siguiente. Se guarda en el teléfono;
+   ese día Hoy abre con él. Los de días pasados se borran solos. */
+const K_PLAN = 'micloset.manana';
+const planes = () => { const p = ls.get(K_PLAN); return Array.isArray(p) ? p.filter(x => x && x.c && x.f >= hoy()) : []; };
+const planDe = f => planes().find(x => x.f === f);
+const esPlan = (e, m, o) => !!e && !!o && e.m === m && e.c === clave(o);
+const listaDe = m => m === 'normal' ? PERSONAL : COMBINADOS.concat(TRABAJO);
+const outfitDePlan = e => listaDe(e.m).find(x => clave(x) === e.c);
+/* e = null quita el de mañana; devuelve el que había, para poder deshacer */
+function guardarPlan(e){
+  const f = manana(), antes = planDe(f), resto = planes().filter(x => x.f !== f);
+  ls.set(K_PLAN, e ? resto.concat(e) : resto);
+  return antes || null;
+}
+function quitarPlan(){
+  const antes = guardarPlan(null); render();
+  toast('Quitado de mañana', 5000, { texto: 'Deshacer', fn(){ guardarPlan(antes); render(); } });
+}
+function hojaPlan(){
+  const e = planDe(manana()), o = e && outfitDePlan(e);
+  if (!o) return;
+  abrirHoja('Para mañana', vistaOutfit(e.m, o, null),
+    `<div style="display:flex;gap:8px"><button class="btn sec" type="button" data-a="quitar-plan">Quitar</button><button class="btn prim" type="button" data-a="cerrar">Listo</button></div>`);
+}
+/* Fila bajo el outfit cuando lo apartado para mañana es otro distinto al que ves */
+function avisoPlan(m, o){
+  const e = planDe(manana()); if (!e || esPlan(e, m, o)) return '';
+  const p = outfitDePlan(e);
+  return `<div class="lista mt2">${p ? `<button type="button" class="fila" data-a="ver-plan"><span class="tx"><span class="etq">Para mañana</span><span class="nm">${esc(nombreAuto(e.m, p))}</span></span>${FLECHA}</button>`
+    : `<div class="fila"><span class="tx"><span class="etq">Para mañana</span><span class="nm">Ya no está disponible</span></span><button type="button" class="link" data-a="quitar-plan">Quitar</button></div>`}</div>`;
+}
+/* Si ayer apartaste un outfit, Hoy abre con ese */
+function retomarPlan(){
+  const e = planDe(hoy()), o = e && outfitDePlan(e);
+  if (!o) return false;
+  az.modo = e.m; az.actual = o; az.nota = 'El que dejaste listo para hoy.'; recalcularTotalHoy(); return true;
 }
 
 /* Cambios que se guardan de inmediato */
@@ -1583,15 +1624,21 @@ function filtrosActivosHoy(){
   return f;
 }
 function vHoy(){
-  if (!az.listo) { if (!retomarPuesto()) sortear(); az.listo = true; }
+  /* La app puede quedarse abierta de un día para otro: al cambiar la fecha se vuelve a elegir */
+  if (az.dia && az.dia !== hoy()) { az.listo = false; az.fijas = []; }
+  az.dia = hoy();
+  if (!az.listo) {
+    if (!retomarPuesto() && !retomarPlan()) { sortear(); if (planDe(hoy())) az.nota = 'El outfit que dejaste para hoy ya no está disponible; aquí va otro.'; }
+    az.listo = true;
+  }
   const m = az.modo, o = az.actual, filtros = filtrosActivosHoy(), extra = filtros.map(x => x.t).join(' · ');
   const tipo = m === 'normal' ? '' : o && o.superior ? 'Trabajo y cambio' : 'Trabajo', ult = o ? ultimaVez(m, o) : '';
   const cuerpo = o ? `<section class="card outfit-card">
-      <div class="cab-out"><span class="etq">${tipo}</span><span class="etq">${az.total > 1 ? fmtN(az.total) + ' posibles' : 'Única opción'}</span>${ult ? `<span class="etq">· Te lo pusiste ${esc(cuandoFue(ult))}</span>` : ''}</div>
+      <div class="cab-out"><span class="etq">${tipo}</span><span class="etq">${az.total > 1 ? fmtN(az.total) + ' posibles' : 'Única opción'}</span>${ult ? `<span class="etq">· Te lo pusiste ${esc(cuandoFue(ult))}</span>` : ''}<button type="button" class="link plan" data-a="az-manana" aria-pressed="${esPlan(planDe(manana()), m, o)}">${esPlan(planDe(manana()), m, o) ? '✓ Fijo para mañana' : 'Fijar para mañana'}</button></div>
       ${az.nota ? `<p class="nota" style="margin-bottom:12px">${esc(az.nota)}</p>` : ''}
-      ${vistaOutfit(m, o, 'hoy')}</section>${pista('hoy', m, o)}`
+      ${vistaOutfit(m, o, 'hoy')}</section>${avisoPlan(m, o)}${pista('hoy', m, o)}`
     : `<div class="vacio"><p class="h2">Sin outfits</p>${si(pref.solo_inventario) ? 'Ninguno sale con tus prendas disponibles y estas opciones.' : 'Ninguno sale con estas opciones.'}
-        <button class="btn sec" type="button" data-a="hoy-opciones">Cambiar opciones</button></div>`;
+        <button class="btn sec" type="button" data-a="hoy-opciones">Cambiar opciones</button></div>${avisoPlan(m, o)}`;
   return cabeza()
     + `<div class="barra-modo">${seg('azmodo', [['normal', 'Normal'], ['trabajo', 'Trabajo']], m, 'Tipo de outfit')}<button type="button" class="ajustes" data-a="hoy-opciones" data-on="${filtros.length ? 1 : 0}" aria-label="Opciones de hoy${extra ? ': ' + esc(extra) : ''}">${ICO_AJUSTES}</button></div>`
     + (filtros.length ? `<div class="filtros-hoy">${filtros.map(x => `<button type="button" class="filtro-chip" data-a="quitar-filtro" data-k="${x.k}" aria-label="Quitar filtro: ${esc(x.t)}">${esc(x.t)}${ICO_X}</button>`).join('')}</div>` : '')
@@ -2306,6 +2353,14 @@ const ACC = {
     const o = az.actual, e = o && puestoHoy(az.modo, o); if (!e) return;
     deshacerPuesto({ e }); render(); toast('Desmarcado');
   },
+  'az-manana'(){
+    const o = az.actual, m = az.modo; if (!o) return;
+    if (esPlan(planDe(manana()), m, o)) { quitarPlan(); return; }
+    const antes = guardarPlan({ f: manana(), m, c: clave(o) }); render();
+    if (esPlan(planDe(manana()), m, o)) toast(antes ? 'Cambiado el outfit de mañana' : 'Guardado para mañana', 5000, { texto: 'Deshacer', fn(){ guardarPlan(antes); render(); } });
+  },
+  'ver-plan'(){ hojaPlan(); },
+  'quitar-plan'(){ cerrarHoja(); quitarPlan(); },
   'hoy-opciones'(){ hojaOpcionesHoy(); },
   'quitar-filtro'(el){
     const k = el.dataset.k;
@@ -2494,7 +2549,11 @@ function autoActualizar(){
   if (D.cuando && Date.now() - D.cuando < AUTO_MS) return;
   actualizar(true);
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { vaciar(); autoActualizar(); } });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (D && tab === 'hoy' && az.dia && az.dia !== hoy() && $('hoja').hidden) render();
+  vaciar(); autoActualizar();
+});
 
 /* Arranque: muestra la última copia guardada en el teléfono. Los datos nuevos de la hoja llegan con «Actualizar». */
 (function arrancar(){
