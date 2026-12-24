@@ -752,6 +752,12 @@ function descartarCola(){
     cola = []; ls.set(K.cola, cola); pintarSync(); actualizar();
   });
 }
+/* Resumen de los datos para saber si la hoja trae algo distinto. No cuentan las celdas vacías, el orden
+   de las columnas ni el de los favoritos: la hoja los devuelve distinto aunque no haya cambiado nada. */
+const huella = d => {
+  const fila = o => JSON.stringify(Object.keys(o).filter(k => o[k] != null && o[k] !== '').sort().map(k => [k, String(o[k]).trim()]));
+  return JSON.stringify([d.categorias, d.prendas, d.combinaciones, d.reglas, d.perfil, d.evitar].map(t => t.map(fila)).concat([d.favoritos.map(fila).sort()]));
+};
 /* Botón «Actualizar datos»: primero sube lo pendiente, luego trae todo de Google Sheets. */
 /* silencioso: la actualización automática al abrir o volver a la app; no avisa salvo que algo cambie de verdad */
 async function actualizar(silencioso){
@@ -771,10 +777,10 @@ async function actualizar(silencioso){
     }
     /* Con una ventana abierta no se redibuja debajo de ti: se intenta la próxima vez */
     if (silencioso && !$('hoja').hidden) return;
-    const antes = silencioso ? JSON.stringify([D.categorias, D.prendas, D.combinaciones, D.reglas, D.perfil, D.evitar, D.favoritos]) : '';
+    const antes = silencioso ? huella(D) : '';
     usarDatos(d); cargando = false; render();
     if (!silencioso) toast(avisos.length ? 'Datos actualizados. ' + plural(avisos.length, 'aviso', 'avisos') + ' en Perfil › Conexión' : 'Datos actualizados');
-    else if (antes !== JSON.stringify([D.categorias, D.prendas, D.combinaciones, D.reglas, D.perfil, D.evitar, D.favoritos])) toast('Se trajeron los cambios de tu hoja');
+    else if (antes !== huella(D)) toast('Se trajeron los cambios de tu hoja');
   } catch (e) { if (!silencioso) toast(textoError(e), 5000); }
   finally { cargando = false; pintarSync(); }
 }
