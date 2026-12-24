@@ -651,7 +651,7 @@ let API = ls.get(K.url);          // URL de implementación del Apps Script (se 
 let D = null;                     // última copia de los datos de Google Sheets
 let cola = ls.get(K.cola);        // cambios hechos en la app que aún no llegan a Google Sheets
 if (!Array.isArray(cola)) cola = [];
-let enVuelo = 0, enviando = false, cargando = false, promesaVaciar = null, genDatos = 0, relojSync;
+let enVuelo = 0, enviando = false, cargando = false, promesaVaciar = null, genDatos = 0, relojSync, relojOcupada;
 let guardadoHasta = 0;            // hasta cuándo se muestra «Guardado» arriba
 
 async function pedir(url, opciones){
@@ -727,6 +727,8 @@ function vaciar(){
         try { r = await apiEscribir(lote.length === 1 ? lote[0] : { action: 'batch', ops: lote }); }
         catch (e) { r = null; }   // sin señal, sin respuesta o respuesta rara: se queda en la cola
         if (!r) { ok = false; break; }
+        /* El script no pudo escribir porque la hoja estaba ocupada: no guardó nada, así que todo sigue en la cola y se reintenta solo */
+        if (r.ok !== true && /ocupada/i.test(r.error || '')) { ok = false; clearTimeout(relojOcupada); relojOcupada = setTimeout(vaciar, 10000); break; }
         cola = cola.slice(lote.length); ls.set(K.cola, cola);
         const rechazos = r.ok !== true ? [{ error: r.error || 'error desconocido', n: lote.length }]
           : (r.resultados || []).filter(x => x && x.ok === false).map(x => ({ error: x.error || 'error desconocido', n: 1 }));
