@@ -58,8 +58,27 @@ body{min-height:100%;background:var(--bg);color:var(--ink);
 /* Con una hoja abierta el fondo se queda quieto (overflow:hidden no basta en Safari de iPhone) */
 body.bloq{position:fixed;left:0;right:0;overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;text-align:inherit}
-button,.btn,.fila,.pill,.chip,.cuadro,.opt,.fav,.tabs button{transition:background-color .12s,color .12s,border-color .12s}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+button,.btn,.fila,.pill,.chip,.cuadro,.opt,.fav,.tabs button{transition:background-color .12s,color .12s,border-color .12s,transform .12s}
+/* ---------- Movimiento: solo cuando algo cambia de verdad (ver animar() en el código) ---------- */
+.btn:active,.cuadro:active,.pill:active,.filtro-chip:active{transform:scale(.96)}
+.tabs button:active svg{transform:scale(.88)}
+@keyframes vestir{from{opacity:0;transform:translateY(-10px) scale(.94)}}
+@keyframes relevo{from{opacity:0;transform:translateX(10px)}}
+@keyframes aparecer{from{opacity:0;transform:translateY(8px)}}
+@keyframes subir-hoja{from{transform:translateY(100%)}}
+@keyframes fundido{from{opacity:0}}
+@keyframes latido{40%{transform:scale(1.3)}70%{transform:scale(.94)}}
+@keyframes sello{from{transform:scale(.9)}60%{transform:scale(1.05)}}
+.viste{animation:vestir .34s cubic-bezier(.2,.8,.3,1.25) var(--d,0s) backwards}
+.releva{animation:relevo .28s ease-out var(--d,0s) backwards}
+.entra{animation:aparecer .22s ease-out}
+.hoja.sube{animation:subir-hoja .28s cubic-bezier(.2,.8,.2,1)}
+.velo{animation:fundido .2s ease-out}
+.toast.ver{animation:aparecer .22s ease-out}
+.latido svg{animation:latido .42s ease-out}
+.sello{animation:sello .32s ease-out}
+.cab-out .plan.sello{transform-origin:right center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,label:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:var(--r)}
 input,select,textarea{font:inherit;color:inherit}
 [hidden]{display:none!important}
@@ -1434,6 +1453,37 @@ function render(){
     $('ctx').hidden = true; document.body.classList.remove('con-ctx');
   }
 }
+/* Animaciones. La pantalla se redibuja entera con cada cambio, así que aquí se compara con lo que
+   había antes y solo se mueve lo nuevo: la pestaña a la que entras o las prendas que cambiaron. */
+let tabPintada = '', gesto = '';
+const vestido = {};
+const PARTES = [['accesorios', '.lentes'], ['superior', '.f-top'], ['cinturon', '.f-belt'], ['pantalon', '.f-pant,.f-sock'], ['zapatos', '.f-shoe']];
+function animar(){
+  const cont = $('pantalla');
+  if (tabPintada !== tab) { tabPintada = tab; cont.classList.remove('entra'); void cont.offsetWidth; cont.classList.add('entra'); }
+  if (tab === 'hoy' || tab === 'armar') {
+    const figs = cont.querySelectorAll('.fig'), o = figs.length ? contextoOutfit(tab).o : null, antes = vestido[tab];
+    vestido[tab] = o ? Object.assign({}, o) : null;
+    if (o) {
+      const cambio = k => !antes || !igual(antes, o, k);
+      const entra = (el, clase, n) => { el.style.setProperty('--d', n * 55 + 'ms'); el.classList.add(clase); };
+      figs.forEach((f, i) => {
+        const arriba = figs.length > 1 ? (i ? 'superior' : 'trabajo') : (o.superior ? 'superior' : 'trabajo');
+        PARTES.forEach(([k, sel], n) => {
+          if (k === 'superior' ? cambio(arriba) || cambio('capa') : cambio(k)) f.querySelectorAll(sel).forEach(el => entra(el, 'viste', n));
+        });
+      });
+      let n = 0;
+      cont.querySelectorAll('.pz[data-k]').forEach(el => { if (cambio(el.dataset.k)) entra(el, 'releva', n++); });
+    }
+  }
+  /* Respuesta al gesto: corazón, «Me lo pongo» o «Fijar para mañana» */
+  if (gesto) {
+    const el = document.querySelector({ fav: '[data-a="az-fav"]', puesto: '[data-a="az-quitar-puesto"]', plan: '[data-a="az-manana"]' }[gesto]);
+    if (el) el.classList.add(gesto === 'fav' ? 'latido' : 'sello');
+    gesto = '';
+  }
+}
 function pintar(){
   const foco = rastro(document.activeElement || document.body);
   document.querySelectorAll('#tabs button').forEach(b => b.dataset.tab === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
@@ -1447,6 +1497,7 @@ function pintar(){
   const barra = tab === 'armar' ? ctxArmar() : tab === 'hoy' ? ctxHoy() : '';
   $('ctx').hidden = !barra; $('ctx-in').innerHTML = barra;
   document.body.classList.toggle('con-ctx', !!barra);
+  animar();
   pintarSync(); volverA(foco);
   /* Confirmación visual: la prenda que acabas de cambiar se resalta un momento */
   if (marcada) {
@@ -2146,6 +2197,7 @@ function abrirHoja(titulo, cuerpo, pie){
   $('hoja-in').innerHTML = `<div class="tope" id="tope"><div class="asa"></div><div class="cab"><h2 id="hoja-titulo">${esc(titulo)}</h2><button type="button" class="cerrar" data-a="cerrar" aria-label="Cerrar">${ICO_X}</button></div></div>
     <div class="cuerpo">${cuerpo}</div>${pie ? `<div class="pie">${pie}</div>` : ''}`;
   h.style.transform = ''; $('velo').style.opacity = '';
+  h.classList.toggle('sube', !yaAbierta);
   $('velo').hidden = false; h.hidden = false; h.scrollTop = yaAbierta ? st : 0;
   const tope = $('tope'); if (tope) tope.classList.toggle('con-linea', h.scrollTop > 4);
   if (!document.body.classList.contains('bloq')) {
@@ -2345,7 +2397,7 @@ const ACC = {
   'az-otro'(){ sortear(); render(); },
   'az-puesto'(){
     if (!az.actual) return;
-    const r = ponerseHoy(az.modo, az.actual); puestoEn = Date.now(); render();
+    const r = ponerseHoy(az.modo, az.actual); puestoEn = Date.now(); gesto = 'puesto'; render();
     toast(r && r.previo ? 'Cambiado: hoy te pones este' : 'Anotado: hoy te pones este', 4000, { texto: 'Deshacer', fn(){ deshacerPuesto(r); render(); } });
   },
   'az-quitar-puesto'(){
@@ -2356,7 +2408,7 @@ const ACC = {
   'az-manana'(){
     const o = az.actual, m = az.modo; if (!o) return;
     if (esPlan(planDe(manana()), m, o)) { quitarPlan(); return; }
-    const antes = guardarPlan({ f: manana(), m, c: clave(o) }); render();
+    const antes = guardarPlan({ f: manana(), m, c: clave(o) }); gesto = 'plan'; render();
     if (esPlan(planDe(manana()), m, o)) toast(antes ? 'Cambiado el outfit de mañana' : 'Guardado para mañana', 5000, { texto: 'Deshacer', fn(){ guardarPlan(antes); render(); } });
   },
   'ver-plan'(){ hojaPlan(); },
@@ -2373,7 +2425,7 @@ const ACC = {
   },
   'az-playera'(el){ az.playera = el.dataset.id; az.fijas = az.fijas.filter(k => k !== 'trabajo'); sortear(); az.listo = true; render(); hojaOpcionesHoy(); },
   'az-cambio'(el){ ponerPref('trabajo_con_cambio', !az.cambio); az.fijas = az.fijas.filter(k => k !== 'superior'); sortear(); az.listo = true; render(); hojaOpcionesHoy(); },
-  'az-fav'(){ if (az.actual) { alternarFav(az.modo, az.actual); render(); } },
+  'az-fav'(){ if (az.actual) { alternarFav(az.modo, az.actual); if (favDe(az.modo, az.actual)) gesto = 'fav'; render(); } },
   'az-ajustar'(){ if (az.actual) abrirEnArmar(az.modo, az.actual); },
   /* Favoritos */
   'fav-filtro'(el){ favFiltro = el.dataset.v; render(); },
