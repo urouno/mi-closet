@@ -3,7 +3,7 @@
    de GitHub Pages (y la guarda); si no hay señal, abre la última copia guardada.
    Así los cambios que subes se ven al abrir la app, sin quedarse con una versión vieja.
    Los datos de Google Sheets no pasan por aquí: los guarda la propia app. */
-const CACHE = 'micloset-v16';
+const CACHE = 'micloset-v17';
 const BASICOS = ['./', 'index.html', 'manifest.json', 'icono.png', 'icono-192.png', 'icono-512.png'];
 
 self.addEventListener('install', e => {
