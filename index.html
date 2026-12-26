@@ -124,6 +124,11 @@ body.con-ctx .wrap{padding-bottom:calc(var(--tabs) + env(safe-area-inset-bottom,
 .seg button[aria-pressed="true"]{background:var(--seg-on);color:var(--seg-tx);font-weight:600}
 .barra-modo{display:flex;gap:8px;align-items:stretch}
 .barra-modo .seg{flex:1}
+.barra-modo.hoy-top{justify-content:space-between;align-items:center}
+.barra-modo.hoy-top .seg{flex:0 0 auto}
+.barra-modo.hoy-top .seg button{min-height:36px;padding:0 14px;font-size:13px}
+.barra-modo.hoy-top .ajustes{width:36px;height:36px}
+.capa-hoy{margin-top:12px}
 .ajustes{flex:none;width:48px;border-radius:var(--r);border:1px solid var(--line2);display:inline-flex;align-items:center;justify-content:center;color:var(--ink);position:relative}
 .ajustes svg{width:20px;height:20px}
 .ajustes[data-on="1"]{border-color:var(--acc);color:var(--acc)}
@@ -1712,8 +1717,6 @@ function hojaEstilo(id){
 /* Solo lo que no está en su valor normal; cada filtro activo aparece como chip removible */
 function filtrosActivosHoy(){
   const f = [];
-  if (estiloHoy && ESTILO[estiloHoy]) f.push({ k: 'estilo', t: 'Estilo ' + ESTILO[estiloHoy].nombre.toLowerCase() });
-  if (az.capa !== 'Indistinto') f.push({ k: 'capa', t: az.capa });
   if (az.modo === 'trabajo') {
     if (az.playera && IDX.trabajo[az.playera]) f.push({ k: 'playera', t: 'Playera ' + corto(IDX.trabajo[az.playera].nombre).toLowerCase() });
     if (!az.cambio) f.push({ k: 'cambio', t: 'Sin playera de cambio' });
@@ -1725,6 +1728,7 @@ function vHoy(){
   /* La app puede quedarse abierta de un día para otro: al cambiar la fecha se vuelve a elegir */
   if (az.dia && az.dia !== hoy()) { az.listo = false; az.fijas = []; }
   az.dia = hoy();
+  if (estiloHoy) { estiloHoy = ''; try { localStorage.removeItem('mc_estilo_hoy'); } catch (e) { console.error(e); } }
   if (!az.listo) {
     if (!retomarPuesto() && !retomarPlan()) { sortear(); if (planDe(hoy())) az.nota = 'El outfit que dejaste para hoy ya no está disponible; aquí va otro.'; }
     az.listo = true;
@@ -1734,20 +1738,18 @@ function vHoy(){
   const cuerpo = o ? `<section class="card outfit-card">
       <div class="cab-out"><span class="etq">${tipo}</span><span class="etq">${az.total > 1 ? fmtN(az.total) + ' posibles' : 'Única opción'}</span>${ult ? `<span class="etq">· Te lo pusiste ${esc(cuandoFue(ult))}</span>` : ''}<button type="button" class="link plan" data-a="az-manana" aria-pressed="${esPlan(planDe(manana()), m, o)}">${esPlan(planDe(manana()), m, o) ? '✓ Fijo para mañana' : 'Fijar para mañana'}</button></div>
       ${az.nota ? `<p class="nota" style="margin-bottom:12px">${esc(az.nota)}</p>` : ''}
-      ${vistaOutfit(m, o, 'hoy')}</section>${avisoPlan(m, o)}${pista('hoy', m, o)}`
+      ${vistaOutfit(m, o, 'hoy')}</section><div class="capa-hoy">${seg('azcapa', [['Indistinto', 'Da igual'], ['Con capa', 'Con capa'], ['Sin capa', 'Sin capa']], az.capa, 'Capa')}</div>${avisoPlan(m, o)}${pista('hoy', m, o)}`
     : `<div class="vacio"><p class="h2">Sin outfits</p>${si(pref.solo_inventario) ? 'Ninguno sale con tus prendas disponibles y estas opciones.' : 'Ninguno sale con estas opciones.'}
-        <button class="btn sec" type="button" data-a="hoy-opciones">Cambiar opciones</button></div>${avisoPlan(m, o)}`;
+        <button class="btn sec" type="button" data-a="hoy-opciones">Cambiar opciones</button></div><div class="capa-hoy">${seg('azcapa', [['Indistinto', 'Da igual'], ['Con capa', 'Con capa'], ['Sin capa', 'Sin capa']], az.capa, 'Capa')}</div>${avisoPlan(m, o)}`;
   return cabeza()
-    + `<div class="barra-modo">${seg('azmodo', [['normal', 'Normal'], ['trabajo', 'Trabajo']], m, 'Tipo de outfit')}<button type="button" class="ajustes" data-a="hoy-opciones" data-on="${filtros.length ? 1 : 0}" aria-label="Opciones de hoy${extra ? ': ' + esc(extra) : ''}">${ICO_AJUSTES}</button></div>`
+    + `<div class="barra-modo hoy-top">${seg('azmodo', [['normal', 'Normal'], ['trabajo', 'Trabajo']], m, 'Tipo de outfit')}<button type="button" class="ajustes" data-a="hoy-opciones" data-on="${filtros.length ? 1 : 0}" aria-label="Opciones de hoy${extra ? ': ' + esc(extra) : ''}">${ICO_AJUSTES}</button></div>`
     + (filtros.length ? `<div class="filtros-hoy">${filtros.map(x => `<button type="button" class="filtro-chip" data-a="quitar-filtro" data-k="${x.k}" aria-label="Quitar filtro: ${esc(x.t)}">${esc(x.t)}${ICO_X}</button>`).join('')}</div>` : '')
     + cuerpo;
 }
 function hojaOpcionesHoy(){
   const m = az.modo;
   abrirHoja('Opciones de hoy', `
-    <h3 class="h3" style="margin-top:8px">Estilo de combinación</h3>${listaEstilos('hoy')}
-    <h3 class="h3">Capa</h3>${seg('azcapa', [['Indistinto', 'Da igual'], ['Con capa', 'Con capa'], ['Sin capa', 'Sin capa']], az.capa, 'Capa')}
-    ${m === 'trabajo' ? `<h3 class="h3">Playera de trabajo</h3><div class="lista">
+    ${m === 'trabajo' ? `<h3 class="h3" style="margin-top:8px">Playera de trabajo</h3><div class="lista">
       ${[{ id: '', nombre: 'Cualquier playera' }].concat(FUENTE.trabajo.filter(u => hay('trabajo', u.id))).map(u => `<button type="button" class="fila ${az.playera === u.id ? 'actual' : ''}" data-a="az-playera" data-id="${esc(u.id)}" aria-pressed="${az.playera === u.id}">
         ${u.id ? muestra(u) : ''}<span class="tx"><span class="nm">${esc(u.nombre)}</span></span><span class="fin">${az.playera === u.id ? '✓' : ''}</span></button>`).join('')}</div>
       <div class="lista mt2"><div class="fila"><span class="tx"><span class="nm">Con playera de cambio</span><span class="sub">Una base que funcione con las dos playeras.</span></span>${sw('az-cambio', az.cambio, '', 'Con playera de cambio')}</div></div>` : ''}
@@ -2377,7 +2379,7 @@ const ACC = {
     else if (n === 'tema') { aplicarTema(v); render(); }
     else if (n.startsWith('pref:')) { ponerPref(n.slice(5), v); render(); }
     /* Esta opción se guarda en Perfil, así la app y la hoja dicen lo mismo */
-    else if (n === 'azcapa') { ponerPref('azar_capa', v); az.fijas = az.fijas.filter(k => k !== 'capa'); sortear(); az.listo = true; render(); hojaOpcionesHoy(); }
+    else if (n === 'azcapa') { ponerPref('azar_capa', v); az.fijas = az.fijas.filter(k => k !== 'capa'); sortear(); az.listo = true; render(); }
     else if (n === 'f-nivel') el.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === el)));
   },
   /* Armar */
