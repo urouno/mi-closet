@@ -646,13 +646,48 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
 const hexOk = h => /^#[0-9a-f]{6}$/i.test(String(h || ''));
 const mismoHex = (a, b) => String(a || '').toUpperCase() === String(b || '').toUpperCase();
-const fill = c => c && hexOk(c.hex) ? `background:${c.hex}` : '';
-const half = c => c && hexOk(c.hex2) ? `<i style="background:${c.hex2}"></i>` : '';
 const fmtN = n => Number(n || 0).toLocaleString('es-MX');
 const plural = (n, uno, varios) => `${fmtN(n)} ${n === 1 ? uno : varios}`;
 const si = v => v === true || v === 'true' || v === 'TRUE';
 const sinAcentos = t => String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const corto = n => String(n || '').split(' / ')[0].replace(/\s*\(.*?\)\s*/g, '').trim();
+const ESTAMPADOS = [['', 'Liso'], ['puntos', 'Puntos'], ['animal', 'Animal print'], ['rayas', 'Rayas'], ['cuadros', 'Cuadros']];
+const estKey = e => {
+  const s = sinAcentos(e);
+  if (!s || s === 'liso') return '';
+  if (s.startsWith('punt') || s.startsWith('lunar')) return 'puntos';
+  if (s.startsWith('animal') || s.startsWith('leopard')) return 'animal';
+  if (s.startsWith('raya')) return 'rayas';
+  if (s.startsWith('cuadr')) return 'cuadros';
+  return '';
+};
+const nomEstampado = e => { const k = estKey(e); const f = ESTAMPADOS.find(x => x[0] === k); return f && k ? f[1] : ''; };
+const memoFill = {};
+function fill(c){
+  if (!c || !hexOk(c.hex)) return '';
+  const e = estKey(c.estampado);
+  if (!e) return `background:${c.hex}`;
+  const c2 = hexOk(c.hex2) ? c.hex2 : (luz(c.hex) < 55 ? '#F2E7D5' : '#3E271E');
+  const k = `${c.hex}|${c2}|${e}`;
+  if (memoFill[k]) return memoFill[k];
+  let svg = '', tam = 14;
+  if (e === 'puntos') {
+    svg = `<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'><circle cx='3.5' cy='3.5' r='1.7' fill='${c2}'/><circle cx='10.5' cy='10.5' r='1.7' fill='${c2}'/></svg>`;
+    tam = 14;
+  } else if (e === 'animal') {
+    const c3 = mezclar(c.hex, c2, .42);
+    svg = `<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><g fill='${c3}' stroke='${c2}' stroke-width='1.5' stroke-linecap='round'><path d='M4.5 6.5c0-2 2.8-2.6 4.1-1.3 1.2 1.2.4 3.4-1.4 3.6-1.6.2-2.7-.8-2.7-2.3z' stroke-dasharray='7 2 5 2'/><path d='M18.2 4.8c1.5-1.1 3.8-.3 4.1 1.4.3 1.6-1.3 3-3 2.8-1.6-.2-2.3-3.2-1.1-4.2z' stroke-dasharray='6 2.2 6 2'/><path d='M11.5 16.5c1.2-1.6 3.9-1.5 4.6.4.6 1.7-.9 3.6-2.9 3.5-1.8-.1-2.8-2.4-1.7-3.9z' stroke-dasharray='7 2 6 2'/><path d='M2.2 21.5c1.1-1.3 3.2-1 3.7.5.5 1.4-.8 2.8-2.3 2.7-1.4-.1-2.3-2-1.4-3.2z' stroke-dasharray='5 2 5 2'/><path d='M21.8 19.8c1.4-1 3.4-.1 3.5 1.6.1 1.6-1.5 2.7-3 2.3-1.5-.4-1.8-3-.5-3.9z' stroke-dasharray='6 2 5 2'/></g><circle cx='14' cy='7' r='1.1' fill='${c2}'/><circle cx='25' cy='13' r='1.2' fill='${c2}'/><circle cx='8' cy='13' r='1' fill='${c2}'/><circle cx='16' cy='25' r='1.1' fill='${c2}'/></svg>`;
+    tam = 28;
+  } else if (e === 'rayas') {
+    svg = `<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><rect width='3' height='10' fill='${c2}' fill-opacity='.85'/></svg>`;
+    tam = 10;
+  } else if (e === 'cuadros') {
+    svg = `<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'><rect width='8' height='16' fill='${c2}' fill-opacity='.38'/><rect width='16' height='8' fill='${c2}' fill-opacity='.38'/></svg>`;
+    tam = 16;
+  }
+  return (memoFill[k] = `background:${c.hex} url('data:image/svg+xml,${encodeURIComponent(svg)}') 0 0/${tam}px ${tam}px repeat`);
+}
+const half = c => c && !estKey(c.estampado) && hexOk(c.hex2) ? `<i style="background:${c.hex2}"></i>` : '';
 
 let API = ls.get(K.url);          // URL de implementación del Apps Script (se pide una sola vez)
 let D = null;                     // última copia de los datos de Google Sheets
@@ -882,18 +917,22 @@ function construir(){
   const cintUsados = new Set(); Object.values(R.cinturon).forEach(l => l.forEach(b => cintUsados.add(b)));
   cintUsados.forEach(b => { if (!accPara(b).length) avisos.push(`Reglas: el cinturón «${b}» no tiene accesorios (accesorios_por_cinturon) y no hay regla *; sus combinaciones no aparecen.`); });
 
+  /* Regla de estampados: máximo una prenda estampada por outfit */
+  const esEstampada = (k, id) => !!(id && id !== SIN_CAPA && IDX[k][id] && estKey(IDX[k][id].estampado));
+  const unSoloEstampado = o => CAMPOS.reduce((n, k) => n + (esEstampada(k, o[k]) ? 1 : 0), 0) <= 1;
+
   const personal = unicos(combos.flatMap(c => c.zapatos.flatMap(z => (R.cinturon[z] || []).flatMap(b => accPara(b).flatMap(a =>
-    (c.capa ? [c.capa, SIN_CAPA] : [SIN_CAPA]).map(k => ({ trabajo: null, superior: c.superior, pantalon: c.pantalon, zapatos: z, cinturon: b, capa: k, accesorios: a })))))));
+    (c.capa ? [c.capa, SIN_CAPA] : [SIN_CAPA]).map(k => ({ trabajo: null, superior: c.superior, pantalon: c.pantalon, zapatos: z, cinturon: b, capa: k, accesorios: a }))))))).filter(unSoloEstampado);
 
   /* Lo que el análisis dice que va con cada pantalón */
   const ZAP = {}, CAPA = {};
   combos.forEach(c => { (ZAP[c.pantalon] ||= new Set()); c.zapatos.forEach(z => ZAP[c.pantalon].add(z)); (CAPA[c.pantalon] ||= new Set()); if (c.capa) CAPA[c.pantalon].add(c.capa); });
   const trabajo = unicos(FUENTE.trabajo.flatMap(u => (R.uniPant[u.id] || []).flatMap(p => [...(ZAP[p] || [])].flatMap(z => (R.cinturon[z] || []).flatMap(b => accPara(b).flatMap(a =>
-    [...(R.uniCapa[u.id] || []).filter(k => CAPA[p] && CAPA[p].has(k)), SIN_CAPA].map(k => ({ trabajo: u.id, superior: null, pantalon: p, zapatos: z, cinturon: b, capa: k, accesorios: a }))))))));
+    [...(R.uniCapa[u.id] || []).filter(k => CAPA[p] && CAPA[p].has(k)), SIN_CAPA].map(k => ({ trabajo: u.id, superior: null, pantalon: p, zapatos: z, cinturon: b, capa: k, accesorios: a })))))))).filter(unSoloEstampado);
 
   const porBase = {};
   personal.forEach(o => (porBase[baseKey(o)] ||= []).push(o.superior));
-  const combinados = trabajo.flatMap(t => (porBase[baseKey(t)] || []).map(s => Object.assign({}, t, { superior: s })));
+  const combinados = trabajo.flatMap(t => (porBase[baseKey(t)] || []).map(s => Object.assign({}, t, { superior: s }))).filter(unSoloEstampado);
 
   TODOS = { personal, trabajo, combinados }; memoEstilo = {};
   aplicarInventario(); aplicarColor();
@@ -1409,7 +1448,8 @@ function retomarPlan(){
 function cambiarPrenda(p, cambios){
   Object.assign(p, cambios); memoEstilo = {};
   encolar({ action: 'prenda.update', id: p.id, cambios: Object.assign({}, cambios) });
-  aplicarInventario(); if (az.listo) conservarOutfitHoy(); revalidar();
+  if ('estampado' in cambios) construir(); else aplicarInventario();
+  if (az.listo) conservarOutfitHoy(); revalidar();
 }
 function ponerPref(k, valor){
   const fila = D.perfil.find(x => x.clave === k); if (fila) fila.valor = valor;
@@ -1654,7 +1694,7 @@ function hojaPieza(ctx, k){
   /* Solo tiene efecto si los outfits salen de lo que tienes disponible */
   const pausable = ctx === 'hoy' && !p.fija && controla(k) && si(pref.solo_inventario);
   abrirHoja(etiquetaDe(m, k), `
-    <div class="pz-cab">${muestra(p)}<span class="tx"><span class="nm">${esc(p.nombre)}${estrella(p)}</span><span class="sub">${esc([p.hex, p.familia].filter(Boolean).join(' · '))}</span></span></div>
+    <div class="pz-cab">${muestra(p)}<span class="tx"><span class="nm">${esc(p.nombre)}${estrella(p)}</span><span class="sub">${esc([nomEstampado(p.estampado), p.hex, p.familia].filter(Boolean).join(' · '))}</span></span></div>
     ${p.nota ? `<p class="txt2 mt1">${esc(p.nota)}</p>` : ''}
     ${k === 'zapatos' ? `<p class="nota mt1">${R.invisibles[p.id] ? 'Con calcetines invisibles.' : IDX.pantalon[o.pantalon] ? 'Calcetines ' + esc(corto(IDX.pantalon[o.pantalon].nombre).toLowerCase()) + ', como el pantalón.' : ''}</p>` : ''}
     ${ESTILO[e1] ? `<div class="chips mt1"><span class="chip">${bolitas(ESTILO[e1].ej)}Combinación ${esc(ESTILO[e1].nombre.toLowerCase())}</span></div>` : ''}
@@ -2006,12 +2046,13 @@ const badgePrenda = p => !controla(p.categoria) ? '<span class="badge gris">No c
 function hojaPrenda(id){
   const p = PID[id]; if (!p) return;
   const cara = ['superior', 'capa', 'trabajo'].indexOf(p.categoria) >= 0, acc = p.categoria === 'accesorios', off = !controla(p.categoria);
+  const est = estKey(p.estampado);
   const fams = []; D.prendas.forEach(x => { if (x.familia && fams.indexOf(x.familia) < 0) fams.push(x.familia); });
   const color = (idc, idh, valor, etiqueta) => `<div class="campo"><span>${etiqueta}</span><div class="color-in">
       <input type="color" id="${idc}" data-par="${idh}" value="${hexOk(valor) ? String(valor).toLowerCase() : '#888888'}" aria-label="Elegir ${etiqueta.toLowerCase()}">
       <input type="text" id="${idh}" data-par="${idc}" value="${esc(valor || '')}" placeholder="#1F5560" maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Código HEX"></div></div>`;
   abrirHoja(nomCat(p.categoria), `
-    <div class="pz-cab">${muestra(p)}<span class="tx"><span class="nm">${esc(p.nombre)}${estrella(p)}</span><span class="sub">${esc([p.hex, p.familia].filter(Boolean).join(' · '))}</span>
+    <div class="pz-cab">${muestra(p)}<span class="tx"><span class="nm">${esc(p.nombre)}${estrella(p)}</span><span class="sub">${esc([nomEstampado(p.estampado), p.hex, p.familia].filter(Boolean).join(' · '))}</span>
       <span class="sub" id="pr-estado">${badgePrenda(p)}</span></span></div>
     ${p.nota ? `<p class="txt2 mt1">${esc(p.nota)}</p>` : ''}
     <div class="lista mt3">
@@ -2023,7 +2064,8 @@ function hojaPrenda(id){
     <details class="mas"><summary>Editar nombre, color y nota ${FLECHA}</summary>
       <label class="campo"><span>Nombre</span><input type="text" id="f-nombre" value="${esc(p.nombre)}"></label>
       ${color('f-color', 'f-hex', p.hex, acc ? 'Color del metal' : 'Color')}
-      ${acc ? color('f-color2', 'f-hex2', p.hex2, 'Color del armazón') : ''}
+      ${acc ? color('f-color2', 'f-hex2', p.hex2, 'Color del armazón') : `<label class="campo"><span>Estampado</span><select id="f-estampado">${ESTAMPADOS.map(([v, t]) => `<option value="${v}" ${est === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      <div id="f-hex2-wrap"${est ? '' : ' hidden'}>${color('f-color2', 'f-hex2', p.hex2, 'Color del estampado')}</div>`}
       ${cara ? `<div class="campo"><span>Qué tanto te favorece (5 = color estrella)</span>${seg('f-nivel', [['', '–'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']], String(p.nivel || ''), 'Nivel')}</div>` : ''}
       <label class="campo"><span>Familia de color</span><select id="f-familia"><option value="">Sin familia</option>${fams.map(f => `<option ${p.familia === f ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select></label>
       <label class="campo"><span>Nota</span><textarea id="f-nota">${esc(p.nota || '')}</textarea></label>
@@ -2530,12 +2572,15 @@ const ACC = {
   'guardar-prenda'(el){
     const p = PID[el.dataset.id]; if (!p) return;
     const cambios = {}, pon = (campo, v) => { if (v !== (p[campo] == null ? '' : p[campo])) cambios[campo] = v; };
-    const hex = $('f-hex').value.trim().toUpperCase(), hex2 = $('f-hex2') ? $('f-hex2').value.trim().toUpperCase() : null;
+    const estEl = $('f-estampado'), est = estEl ? estEl.value : null;
+    const hex = $('f-hex').value.trim().toUpperCase(), hex2Raw = $('f-hex2') ? $('f-hex2').value.trim().toUpperCase() : null;
+    const hex2 = estEl && !est ? '' : hex2Raw;
     if ((hex && !hexOk(hex)) || (hex2 && !hexOk(hex2))) { toast('El color va en formato HEX, por ejemplo #1F5560'); return; }
     const nombre = $('f-nombre').value.trim(); if (!nombre) { toast('La prenda necesita un nombre'); return; }
     pon('nombre', nombre);
     /* El HEX se compara sin importar mayúsculas: no se reenvía si solo cambió la forma de escribirlo */
     if (!mismoHex(hex, p.hex)) cambios.hex = hex;
+    if (est !== null && est !== estKey(p.estampado)) cambios.estampado = est;
     if (hex2 !== null && !mismoHex(hex2, p.hex2)) cambios.hex2 = hex2;
     pon('familia', $('f-familia').value); pon('nota', $('f-nota').value.trim());
     const niv = document.querySelector('#hoja [data-n="f-nivel"][aria-pressed="true"]');
@@ -2610,6 +2655,7 @@ window.addEventListener('storage', e => {
 document.addEventListener('change', e => {
   try {
     if (e.target.id === 'pr-foto') { cargarFoto(e.target.files && e.target.files[0]); e.target.value = ''; return; }
+    if (e.target.id === 'f-estampado') { const w = $('f-hex2-wrap'); if (w) w.hidden = !e.target.value; return; }
     const el = e.target.closest('[data-c]'); if (!el) return;
     if (el.dataset.c === 'perfil') { ponerPref(el.dataset.k, el.value); render(); }
   } catch (err) { console.error(err); toast('No se pudo aplicar ese cambio.', 4000); }
