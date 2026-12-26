@@ -1084,6 +1084,125 @@ function evaluarColor(hex){
   const parecido = D.prendas.filter(p => PID[p.id] === p && p.tengo && hexOk(p.hex)).map(p => ({ p, d: dE(hex, p.hex) })).filter(x => x.d < 10).sort((a, b) => a.d - b.d);
   return { lista, parecido };
 }
+/* Validación predictiva para agregar prenda: revisa paleta según si va cerca de la cara o abajo */
+function validarPaleta(hex, cat){
+  if (!hexOk(hex)) return { ok: false, motivo: 'Elige o lee un color primero.', ref: null };
+  const cara = ['superior', 'capa', 'trabajo'].indexOf(cat) >= 0;
+  const deCat = (FUENTE[cat] || []).filter(p => !p.fija && hexOk(p.hex)).map(p => ({ p, d: dE(hex, p.hex) })).sort((a, b) => a.d - b.d);
+  const ref = deCat[0] ? deCat[0].p : null;
+  const { lista } = evaluarColor(hex);
+  const mejorVal = lista.find(x => !x.evitar);
+  const ev = D.evitar.filter(e => hexOk(e.hex)).map(e => ({ e, d: dE(hex, e.hex) })).sort((a, b) => a.d - b.d)[0];
+  if (cara) {
+    if (ev && ev.d < 15 && (!mejorVal || ev.d <= mejorVal.d)) {
+      return { ok: false, ref, familia: ref ? ref.familia : '', nivel: '',
+        motivo: `Se parece a «${ev.e.nombre}», un tono que conviene evitar cerca de la cara.` + (mejorVal ? ` En tu paleta lo más cercano es ${mejorVal.c.nombre}.` : '') };
+    }
+    const dPal = mejorVal ? mejorVal.d : 99;
+    if (dPal > 22) {
+      return { ok: false, ref, familia: ref ? ref.familia : '', nivel: '',
+        motivo: 'Este color queda lejos de tu paleta.' + (mejorVal ? ` Lo más cercano es ${mejorVal.c.nombre}.` : '') };
+    }
+    const niv = mejorVal ? (Number(mejorVal.c.nivel) || 4) : 4;
+    const fam = (ref && ref.familia) || (mejorVal && mejorVal.c.familia) || '';
+    return { ok: true, ref, familia: fam, nivel: niv, motivo: `Encaja en tu paleta (parecido a ${mejorVal ? mejorVal.c.nombre : (ref ? ref.nombre : 'tu gama')}).` };
+  }
+  const dCat = deCat[0] ? deCat[0].d : 99;
+  if (dCat <= 24) {
+    return { ok: true, ref, familia: ref ? ref.familia : '', nivel: '', motivo: `Encaja con tu clóset (tono parecido a ${ref.nombre}).` };
+  }
+  if (ev && ev.d < 15) {
+    return { ok: false, ref, familia: ref ? ref.familia : '', nivel: '', motivo: `Se parece a «${ev.e.nombre}», fuera de tu paleta.` };
+  }
+  return { ok: false, ref, familia: ref ? ref.familia : '', nivel: '', motivo: 'Este tono queda lejos de los colores de tu paleta para esta categoría.' };
+}
+/* Genera combinaciones y reglas clonando las de la prenda más parecida en color (respetando máximo 1 estampado) */
+function generarCombosPara(prenda, ref){
+  const combinaciones = [], reglas = [];
+  if (!ref) return { combinaciones, reglas };
+  const k = prenda.categoria, estNueva = !!estKey(prenda.estampado);
+  const tieneEst = (cat, id) => !!(id && id !== SIN_CAPA && IDX[cat] && IDX[cat][id] && estKey(IDX[cat][id].estampado));
+  const vistoC = new Set();
+  if (['superior', 'pantalon', 'capa', 'zapatos'].indexOf(k) >= 0) {
+    D.combinaciones.forEach(c => {
+      if (c.activa === false || c.activa === 'FALSE') return;
+      let match = false;
+      const n = Object.assign({}, c, { activa: true });
+      if (k === 'superior' && c.superior === ref.id) { n.superior = prenda.id; match = true; }
+      else if (k === 'pantalon' && c.pantalon === ref.id) { n.pantalon = prenda.id; match = true; }
+      else if (k === 'capa' && c.capa === ref.id) { n.capa = prenda.id; match = true; }
+      else if (k === 'zapatos' && (c.zapato_1 === ref.id || c.zapato_2 === ref.id)) {
+        if (c.zapato_1 === ref.id) n.zapato_1 = prenda.id;
+        if (c.zapato_2 === ref.id) n.zapato_2 = prenda.id;
+        match = true;
+      }
+      if (!match) return;
+      if (estNueva) {
+        const otras = [['superior', n.superior], ['pantalon', n.pantalon], ['capa', n.capa], ['zapatos', n.zapato_1], ['zapatos', n.zapato_2]]
+          .filter(([ck, id]) => id && id !== prenda.id && tieneEst(ck, id));
+        if (otras.length) return;
+      }
+      const key = [n.superior, n.pantalon, n.zapato_1, n.zapato_2, n.capa].join('|');
+      if (!vistoC.has(key)) { vistoC.add(key); combinaciones.push(n); }
+    });
+  }
+  const vistoR = new Set();
+  if (['zapatos', 'cinturon', 'accesorios'].indexOf(k) >= 0) {
+    D.reglas.forEach(r => {
+      let n = null;
+      if (k === 'zapatos' && (r.tipo === 'cinturon_por_zapato' || r.tipo === 'calcetines_invisibles') && r.si === ref.id) n = Object.assign({}, r, { si: prenda.id });
+      else if (k === 'cinturon' && r.tipo === 'cinturon_por_zapato' && r.entonces === ref.id) n = Object.assign({}, r, { entonces: prenda.id });
+      else if (k === 'cinturon' && r.tipo === 'accesorios_por_cinturon' && r.si === ref.id) n = Object.assign({}, r, { si: prenda.id });
+      else if (k === 'accesorios' && r.tipo === 'accesorios_por_cinturon' && r.entonces === ref.id) n = Object.assign({}, r, { entonces: prenda.id });
+      if (!n) return;
+      const key = [n.tipo, n.si, n.entonces].join('|');
+      if (!vistoR.has(key)) { vistoR.add(key); reglas.push(n); }
+    });
+  }
+  return { combinaciones, reglas };
+}
+/* Analiza una zona de la foto alrededor del toque para leer el color base y detectar si la tela tiene 2do color (estampado) */
+function analizarZonaFoto(cv, x, y){
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  const toHex = rgb => '#' + rgb.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('').toUpperCase();
+  const sx = Math.max(0, x - 4), sy = Math.max(0, y - 4), sw = Math.min(9, cv.width - sx), sh = Math.min(9, cv.height - sy);
+  const p0 = ctx.getImageData(sx, sy, sw, sh).data;
+  let t0 = [0, 0, 0], n0 = 0;
+  for (let i = 0; i < p0.length; i += 4) { if (p0[i + 3] === 0) continue; t0[0] += p0[i]; t0[1] += p0[i + 1]; t0[2] += p0[i + 2]; n0++; }
+  if (!n0) return null;
+  const hexTap = toHex([t0[0] / n0, t0[1] / n0, t0[2] / n0]);
+  const r = Math.min(38, Math.floor(Math.min(cv.width, cv.height) / 4));
+  const rx = Math.max(0, x - r), ry = Math.max(0, y - r), rw = Math.min(r * 2, cv.width - rx), rh = Math.min(r * 2, cv.height - ry);
+  const px = ctx.getImageData(rx, ry, rw, rh).data, pts = [];
+  for (let py = 0; py < rh; py += 3) {
+    for (let px2 = 0; px2 < rw; px2 += 3) {
+      const idx = (py * rw + px2) * 4;
+      if (px[idx + 3] < 200) continue;
+      pts.push([px[idx], px[idx + 1], px[idx + 2]]);
+    }
+  }
+  if (pts.length < 20) return { hex: hexTap, hex2: '', esEstampado: false };
+  let minP = pts[0], maxP = pts[0], minL = 1e9, maxL = -1;
+  for (const p of pts) { const l = p[0] * .299 + p[1] * .587 + p[2] * .114; if (l < minL) { minL = l; minP = p; } if (l > maxL) { maxL = l; maxP = p; } }
+  let c1 = minP.slice(), c2 = maxP.slice(), cnt1 = 0, cnt2 = 0;
+  for (let it = 0; it < 6; it++) {
+    const s1 = [0, 0, 0], s2 = [0, 0, 0]; cnt1 = 0; cnt2 = 0;
+    for (const p of pts) {
+      const d1 = (p[0] - c1[0]) ** 2 + (p[1] - c1[1]) ** 2 + (p[2] - c1[2]) ** 2;
+      const d2 = (p[0] - c2[0]) ** 2 + (p[1] - c2[1]) ** 2 + (p[2] - c2[2]) ** 2;
+      if (d1 <= d2) { s1[0] += p[0]; s1[1] += p[1]; s1[2] += p[2]; cnt1++; }
+      else { s2[0] += p[0]; s2[1] += p[1]; s2[2] += p[2]; cnt2++; }
+    }
+    if (cnt1) c1 = [s1[0] / cnt1, s1[1] / cnt1, s1[2] / cnt1];
+    if (cnt2) c2 = [s2[0] / cnt2, s2[1] / cnt2, s2[2] / cnt2];
+  }
+  const mayor = cnt1 >= cnt2 ? { c: c1, n: cnt1 } : { c: c2, n: cnt2 };
+  const menor = cnt1 >= cnt2 ? { c: c2, n: cnt2 } : { c: c1, n: cnt1 };
+  const hexA = toHex(mayor.c), hexB = toHex(menor.c), shareB = menor.n / pts.length;
+  const dist = dE(hexA, hexB);
+  if (shareB >= .08 && dist >= 18) return { hex: hexA, hex2: hexB, esEstampado: true, dist };
+  return { hex: hexTap, hex2: '', esEstampado: false, dist };
+}
 
 /* ------------------------------------------------------------
    ESTILOS DE COMBINACIÓN (teoría del color)
@@ -2028,10 +2147,12 @@ function vInventario(){
     const l = FUENTE[invSub].filter(p => !p.fija);
     return cabeza(nomCat(invSub), '', { a: 'inv-sub', t: 'Inventario' })
       + `<p class="txt2" id="inv-cuantas" style="margin-top:-6px">${tengoDe(l, controla(invSub))}</p>
+      <div class="pila mt2"><button class="btn sec" type="button" data-a="nueva-prenda" data-cat="${esc(invSub)}">+ Agregar prenda</button></div>
       <div class="lista mt2" id="inv-lista">${l.map(p => filaPrenda(p, '')).join('')}</div>
       `;
   }
   return cabeza() + htmlResumen()
+    + `<div class="pila mt2"><button class="btn sec" type="button" data-a="nueva-prenda">+ Agregar prenda</button></div>`
     + `<div class="mt2">${seg('inv', [['tengo', 'Mis prendas'], ['falta', 'Me falta']], invVista, 'Vista del inventario')}</div>`
     + (invVista === 'tengo'
       ? `<div class="buscar">${ICO_LUPA}<input type="search" id="inv-buscar" value="${esc(invBuscar)}" placeholder="Buscar por nombre, color o familia" autocomplete="off" enterkeyhint="search" aria-label="Buscar prenda"><button type="button" class="limpiar" id="inv-limpiar" data-a="inv-limpiar" aria-label="Limpiar búsqueda" ${invBuscar ? '' : 'hidden'}>${ICO_X}</button></div>
@@ -2072,6 +2193,146 @@ function hojaPrenda(id){
       <label class="campo"><span>Nota</span><textarea id="f-nota">${esc(p.nota || '')}</textarea></label>
       <div class="pila"><button class="btn prim" type="button" data-a="guardar-prenda" data-id="${esc(id)}">Guardar cambios</button></div>
     </details>`);
+}
+
+let npModoC2 = false;
+function hojaNuevaPrenda(hexInicial, catInicial){
+  npModoC2 = false;
+  const cats = D.categorias.filter(c => c.clave !== 'trabajo' && CAT[c.clave]);
+  const cat = catInicial && CAT[catInicial] ? catInicial : (cats[0] ? cats[0].clave : 'superior');
+  const hex = hexOk(hexInicial) ? String(hexInicial).toUpperCase() : '';
+  const color = (idc, idh, valor, etiqueta) => `<div class="campo"><span>${etiqueta}</span><div class="color-in">
+      <input type="color" id="${idc}" data-par="${idh}" value="${hexOk(valor) ? String(valor).toLowerCase() : '#888888'}" aria-label="Elegir ${etiqueta.toLowerCase()}">
+      <input type="text" id="${idh}" data-par="${idc}" value="${esc(valor || '')}" placeholder="#4A3226" maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Código HEX"></div></div>`;
+  abrirHoja('Agregar prenda', `
+    <div id="np-prev"></div>
+    <p class="txt2 mt2">Toma una foto con luz de día y toca la tela para leer su color y detectar si tiene estampado.</p>
+    <div class="pila mt2"><button class="btn sec" type="button" data-a="elegir-foto-np">Tomar o elegir foto</button></div>
+    <input type="file" id="np-foto" class="vh" accept="image/*">
+    <div class="lienzo" id="np-lienzo" hidden><canvas id="np-canvas"></canvas><i class="mira" id="np-mira" hidden></i></div>
+    <p class="nota mt1" id="np-foto-nota" hidden></p>
+    <div id="np-c2-btn-wrap" class="mt1" hidden><button type="button" class="link" id="np-modo-c2" data-a="np-modo-c2">Tocar la foto para elegir el 2do color</button></div>
+    <label class="campo mt2"><span>Categoría</span><select id="np-cat">${cats.map(c => `<option value="${esc(c.clave)}" ${c.clave === cat ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select></label>
+    <label class="campo"><span>Nombre</span><input type="text" id="np-nombre" placeholder="Ej. Pantalón animal print o Playera olivo" autocomplete="off"></label>
+    ${color('np-color', 'np-hex', hex, 'Color base')}
+    <label class="campo" id="np-est-wrap"><span>Estampado</span><select id="np-estampado">${ESTAMPADOS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>
+    <div id="np-hex2-wrap" hidden>${color('np-color2', 'np-hex2', '', 'Color del estampado')}</div>
+    <label class="campo"><span>Nota (opcional)</span><textarea id="np-nota" placeholder="Ej. Tela fresca, ideal de día"></textarea></label>
+    <div class="pila mt3" id="np-acciones"></div>`);
+  const cv = $('np-canvas');
+  cv.addEventListener('click', e => {
+    if (!cv.width || !cv.height) return;
+    const r = cv.getBoundingClientRect();
+    const x = Math.max(0, Math.min(cv.width - 1, Math.round((e.clientX - r.left) * cv.width / r.width)));
+    const y = Math.max(0, Math.min(cv.height - 1, Math.round((e.clientY - r.top) * cv.height / r.height)));
+    const res = analizarZonaFoto(cv, x, y);
+    if (!res) return;
+    const mira = $('np-mira');
+    mira.hidden = false; mira.style.left = (x / cv.width * 100) + '%'; mira.style.top = (y / cv.height * 100) + '%';
+    const nota = $('np-foto-nota');
+    if (npModoC2) {
+      mira.style.background = res.hex;
+      $('np-hex2').value = res.hex; $('np-color2').value = res.hex.toLowerCase();
+      npModoC2 = false;
+      const b = $('np-modo-c2'); if (b) b.textContent = 'Tocar la foto para ajustar el 2do color';
+      if (nota) { nota.hidden = false; nota.textContent = `2do color leído: ${res.hex}.`; }
+    } else {
+      mira.style.background = res.hex;
+      $('np-hex').value = res.hex; $('np-color').value = res.hex.toLowerCase();
+      const catActual = $('np-cat').value;
+      if (catActual !== 'accesorios') {
+        if (res.esEstampado && hexOk(res.hex2)) {
+          if (!$('np-estampado').value) $('np-estampado').value = 'puntos';
+          $('np-hex2').value = res.hex2; $('np-color2').value = res.hex2.toLowerCase();
+          if (nota) { nota.hidden = false; nota.textContent = `Detectamos 2 colores (${res.hex} y ${res.hex2}): elige el tipo de estampado abajo o cámbialo a Liso.`; }
+        } else {
+          if (nota) { nota.hidden = false; nota.textContent = `Color leído: ${res.hex} (tela lisa).`; }
+        }
+      }
+    }
+    pintarNuevaPrenda();
+  });
+  pintarNuevaPrenda();
+}
+function cargarFotoNueva(file){
+  if (!file) return;
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => {
+    URL.revokeObjectURL(url);
+    const cv = $('np-canvas'); if (!cv) return;
+    const k = Math.min(1, 1100 / Math.max(img.width, img.height));
+    cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+    cv.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0, cv.width, cv.height);
+    $('np-lienzo').hidden = false; $('np-mira').hidden = true;
+    const nota = $('np-foto-nota'); if (nota) { nota.hidden = false; nota.textContent = 'Toca la prenda en la foto.'; }
+    pintarNuevaPrenda();
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast('No se pudo abrir esa imagen.'); };
+  img.src = url;
+}
+function pintarNuevaPrenda(){
+  const prev = $('np-prev'), accBox = $('np-acciones');
+  if (!prev || !accBox) return;
+  const cat = $('np-cat').value, acc = cat === 'accesorios';
+  const est = acc ? '' : $('np-estampado').value;
+  $('np-est-wrap').hidden = acc;
+  $('np-hex2-wrap').hidden = !acc && !est;
+  const lbl2 = document.querySelector('#np-hex2-wrap .campo > span');
+  if (lbl2) lbl2.textContent = acc ? 'Color del armazón' : 'Color del estampado';
+  const c2Btn = $('np-c2-btn-wrap');
+  if (c2Btn) c2Btn.hidden = $('np-lienzo').hidden || (!acc && !est);
+  const hex = $('np-hex').value.trim().toUpperCase(), hex2 = $('np-hex2').value.trim().toUpperCase();
+  const nombre = $('np-nombre').value.trim() || 'Nueva prenda';
+  const tmp = { id: 'tmp-nueva', categoria: cat, nombre, hex, hex2: (acc || est) ? hex2 : '', estampado: est };
+  const val = validarPaleta(hex, cat);
+  const gen = hexOk(hex) && val.ref ? generarCombosPara(tmp, val.ref) : { combinaciones: [], reglas: [] };
+  const nComb = gen.combinaciones.length || gen.reglas.length;
+  const estado = !hexOk(hex) ? '<span class="badge gris">Falta color</span>'
+    : val.ok ? `<span class="badge ok">En tu paleta</span>`
+    : `<span class="badge alerta">Fuera de tu paleta</span>`;
+  const detalle = !hexOk(hex) ? 'Toma una foto o elige un color para evaluar si entra en tu paleta.'
+    : val.motivo + (nComb ? ` Se generarán ${plural(nComb, 'combinación automática', 'combinaciones automáticas')}.` : '');
+  prev.innerHTML = `<div class="card"><div class="pz-cab">${muestra(tmp)}<span class="tx"><span class="nm">${esc(nombre)}</span>
+    <span class="sub">${esc([nomEstampado(est), hexOk(hex) ? hex : '', val.familia].filter(Boolean).join(' · '))}</span>
+    <span class="sub">${estado}</span></span></div>
+    <p class="nota mt2 ${hexOk(hex) && !val.ok ? 'ojo' : ''}">${esc(detalle)}</p></div>`;
+  if (!hexOk(hex)) {
+    accBox.innerHTML = `<button class="btn prim" type="button" disabled>Elige un color primero</button>`;
+  } else if (val.ok) {
+    accBox.innerHTML = `<button class="btn prim" type="button" data-a="guardar-nueva-prenda">Agregar a mi clóset</button>`;
+  } else {
+    accBox.innerHTML = `<button class="btn prim" type="button" disabled>Fuera de tu paleta</button>
+      <button class="link" type="button" data-a="guardar-nueva-prenda" data-forzar="1" style="justify-content:center">Guardar de todas formas</button>`;
+  }
+}
+function crearPrendaNueva(el, forzar){
+  const cat = $('np-cat').value, acc = cat === 'accesorios';
+  const nombre = $('np-nombre').value.trim();
+  const hex = $('np-hex').value.trim().toUpperCase();
+  const est = acc ? '' : $('np-estampado').value;
+  const hex2 = (acc || est) ? $('np-hex2').value.trim().toUpperCase() : '';
+  if (!nombre) { toast('Escribe un nombre para la prenda'); $('np-nombre').focus(); return; }
+  if (!hexOk(hex)) { toast('Elige o escribe un color HEX válido'); return; }
+  if (hex2 && !hexOk(hex2)) { toast('El 2do color debe ir en formato HEX, por ejemplo #FFFFFF'); return; }
+  const val = validarPaleta(hex, cat);
+  if (!val.ok && !forzar) { toast('Esta prenda está fuera de tu paleta'); return; }
+  const prefCat = { superior: 'sup', pantalon: 'pan', capa: 'cap', zapatos: 'zap', cinturon: 'cin', accesorios: 'acc' }[cat] || 'pr';
+  const slug = sinAcentos(nombre).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 26) || 'nueva';
+  let id = `${prefCat}-${slug}`;
+  if (PID[id]) id = `${id}-${Date.now().toString(36).slice(-4)}`;
+  const prenda = {
+    id, categoria: cat, nombre, hex, hex2,
+    familia: val.familia || '', nivel: val.nivel || '',
+    tengo: true, disponible: true,
+    nota: $('np-nota').value.trim(), metal: '', armazon: '', estampado: est
+  };
+  const { combinaciones, reglas } = generarCombosPara(prenda, val.ref);
+  D.prendas.push(prenda);
+  combinaciones.forEach(c => D.combinaciones.push(c));
+  reglas.forEach(r => D.reglas.push(r));
+  encolar({ action: 'prenda.add', prenda, combinaciones, reglas });
+  construir(); guardar(); if (az.listo) conservarOutfitHoy(); revalidar();
+  confirmar(el, 'Agregada', () => { if (el.isConnected) cerrarHoja(); render(); });
 }
 
 /* ---------- Perfil: un menú corto; cada sección se abre aparte ---------- */
@@ -2247,7 +2508,8 @@ function mostrarEvaluacion(hex){
   box.innerHTML = `<div class="card"><div class="fila" style="padding:0"><span class="sw40" style="background:${hex}"></span><span class="tx"><span class="etq">Color leído</span><span class="nm">${hex}</span></span></div>
     <p class="h2 mt2 ${clase}">${ver}</p>
     <h3 class="h3">Lo más parecido de tu paleta</h3><div class="lista">${lista.slice(0, 3).map(x => `<div class="fila">${muestra(x.c)}<span class="tx"><span class="nm">${esc(x.c.nombre)}</span><span class="sub">${x.evitar ? 'Evitar' : NIVEL_TXT(Number(x.c.nivel) || 0)} · ${cerca(x.d)}</span></span></div>`).join('')}</div>
-    ${parecido.length ? `<h3 class="h3">Ya tienes algo parecido</h3><div class="lista">${parecido.slice(0, 3).map(x => `<div class="fila">${muestra(x.p)}<span class="tx"><span class="nm">${esc(x.p.nombre)}</span><span class="sub">${esc(nomCat(x.p.categoria))} · ${cerca(x.d)}</span></span></div>`).join('')}</div>` : ''}</div>`;
+    ${parecido.length ? `<h3 class="h3">Ya tienes algo parecido</h3><div class="lista">${parecido.slice(0, 3).map(x => `<div class="fila">${muestra(x.p)}<span class="tx"><span class="nm">${esc(x.p.nombre)}</span><span class="sub">${esc(nomCat(x.p.categoria))} · ${cerca(x.d)}</span></span></div>`).join('')}</div>` : ''}
+    <div class="pila mt3"><button class="btn sec" type="button" data-a="nueva-prenda" data-hex="${esc(hex)}">Agregar esta prenda a mi clóset</button></div></div>`;
 }
 
 /* ---------- Hoja inferior, aviso y primera vez ---------- */
@@ -2589,6 +2851,15 @@ const ACC = {
     if (Object.keys(cambios).length) cambiarPrenda(p, cambios);
     confirmar(el, 'Guardado', () => { if (el.isConnected) cerrarHoja(); render(); });
   },
+  'nueva-prenda'(el){ hojaNuevaPrenda(el.dataset.hex || '', el.dataset.cat || ''); },
+  'elegir-foto-np'(){ const inp = $('np-foto'); if (inp) inp.click(); },
+  'np-modo-c2'(el){
+    npModoC2 = !npModoC2;
+    el.textContent = npModoC2 ? 'Toca ahora el 2do color en la foto (cancelar)' : 'Tocar la foto para ajustar el 2do color';
+    const nota = $('np-foto-nota');
+    if (nota) { nota.hidden = false; nota.textContent = npModoC2 ? 'Toca el punto o mancha del estampado en la foto.' : 'Toca la tela para leer el color base.'; }
+  },
+  'guardar-nueva-prenda'(el){ crearPrendaNueva(el, el.dataset.forzar === '1'); },
   /* Perfil */
   'perf-sub'(el){
     const next = el.dataset.v || null;
@@ -2656,7 +2927,9 @@ window.addEventListener('storage', e => {
 document.addEventListener('change', e => {
   try {
     if (e.target.id === 'pr-foto') { cargarFoto(e.target.files && e.target.files[0]); e.target.value = ''; return; }
+    if (e.target.id === 'np-foto') { cargarFotoNueva(e.target.files && e.target.files[0]); e.target.value = ''; return; }
     if (e.target.id === 'f-estampado') { const w = $('f-hex2-wrap'); if (w) w.hidden = !e.target.value; return; }
+    if (e.target.id === 'np-cat' || e.target.id === 'np-estampado') { pintarNuevaPrenda(); return; }
     const el = e.target.closest('[data-c]'); if (!el) return;
     if (el.dataset.c === 'perfil') { ponerPref(el.dataset.k, el.value); render(); }
   } catch (err) { console.error(err); toast('No se pudo aplicar ese cambio.', 4000); }
@@ -2671,6 +2944,7 @@ document.addEventListener('input', e => {
       const lim = $('inv-limpiar'); if (lim) lim.hidden = !invBuscar;
       return;
     }
+    if (el.id === 'np-nombre') { pintarNuevaPrenda(); return; }
     /* El selector de color y la caja de texto HEX se mantienen iguales */
     const par = el.dataset && el.dataset.par ? $(el.dataset.par) : null; if (!par) return;
     let hex = '';
@@ -2680,6 +2954,10 @@ document.addEventListener('input', e => {
       const m = $('pr-mira'); if (m) m.hidden = true;
       hexPendiente = hex;
       if (!rafColor) rafColor = requestAnimationFrame(() => { rafColor = 0; mostrarEvaluacion(hexPendiente); });
+    }
+    if (el.id === 'np-color' || el.id === 'np-hex' || el.id === 'np-color2' || el.id === 'np-hex2') {
+      if (el.id === 'np-color' || el.id === 'np-hex') { const m = $('np-mira'); if (m) m.hidden = true; }
+      pintarNuevaPrenda();
     }
   } catch (err) { console.error(err); }
 });
