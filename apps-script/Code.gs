@@ -99,6 +99,8 @@ function ejecutarOp_(ss, op) {
       return agregarPrenda_(ss, op);
     case 'prenda.update':
       return actualizarPorClave_(ss, HOJAS.prendas, 'id', op.id, op.cambios || {});
+    case 'prenda.delete':
+      return borrarPrenda_(ss, op.id);
     case 'categoria.update':
       return actualizarPorClave_(ss, HOJAS.categorias, 'clave', op.clave, op.cambios || {});
     case 'perfil.set':
@@ -112,6 +114,28 @@ function ejecutarOp_(ss, op) {
     default:
       return { ok: false, error: 'Acción no reconocida: ' + op.action };
   }
+}
+
+function borrarFilasSi_(sh, pred) {
+  if (!sh) return;
+  const lastRow = sh.getLastRow();
+  if (lastRow < 2) return;
+  const { idx } = mapaColumnas_(sh);
+  const datos = sh.getRange(2, 1, lastRow - 1, sh.getLastColumn()).getValues();
+  for (let i = datos.length - 1; i >= 0; i--) {
+    if (pred(datos[i], idx)) sh.deleteRow(i + 2);
+  }
+}
+
+function borrarPrenda_(ss, id) {
+  if (!id) return { ok: false, error: 'Falta id de la prenda' };
+  const s = String(id);
+  borrarPorClave_(ss, HOJAS.prendas, 'id', s);
+  borrarFilasSi_(ss.getSheetByName(HOJAS.combinaciones), (f, idx) =>
+    ['superior', 'pantalon', 'capa', 'zapato_1', 'zapato_2'].some(c => idx[c] != null && String(f[idx[c]]) === s));
+  borrarFilasSi_(ss.getSheetByName(HOJAS.reglas), (f, idx) =>
+    ['si', 'entonces'].some(c => idx[c] != null && String(f[idx[c]]) === s));
+  return { ok: true };
 }
 
 function mapaColumnas_(sh) {
