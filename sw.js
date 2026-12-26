@@ -3,7 +3,7 @@
    de GitHub Pages (y la guarda); si no hay señal, abre la última copia guardada.
    Así los cambios que subes se ven al abrir la app, sin quedarse con una versión vieja.
    Los datos de Google Sheets no pasan por aquí: los guarda la propia app. */
-const CACHE = 'micloset-v22';
+const CACHE = 'micloset-v23';
 const BASICOS = ['./', 'index.html', 'manifest.json', 'icono.png', 'icono-192.png', 'icono-512.png'];
 
 self.addEventListener('install', e => {
@@ -15,7 +15,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
     /* Las otras apps de urouno.github.io comparten este espacio: solo se borran las copias viejas de Mi clóset */
-    .then(ks => Promise.all(ks.filter(k => k.startsWith('micloset-') && k !== CACHE).map(k => caches.delete(k))))
+    .then(ks => Promise.all(ks.filter(k => /^(micloset|mi-closet)-/.test(k) && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
