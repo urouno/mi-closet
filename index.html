@@ -1084,12 +1084,20 @@ function evaluarColor(hex){
   const parecido = D.prendas.filter(p => PID[p.id] === p && p.tengo && hexOk(p.hex)).map(p => ({ p, d: dE(hex, p.hex) })).filter(x => x.d < 10).sort((a, b) => a.d - b.d);
   return { lista, parecido };
 }
-/* Validación predictiva para agregar prenda: revisa paleta según si va cerca de la cara o abajo */
-function validarPaleta(hex, cat){
+/* Validación predictiva para agregar prenda: revisa paleta según si va cerca de la cara o abajo, y avisa si ya existe un tono muy parecido */
+function validarPaleta(hex, cat, est, hex2){
   if (!hexOk(hex)) return { ok: false, motivo: 'Elige o lee un color primero.', ref: null };
   const cara = ['superior', 'capa', 'trabajo'].indexOf(cat) >= 0;
   const deCat = (FUENTE[cat] || []).filter(p => !p.fija && hexOk(p.hex)).map(p => ({ p, d: dE(hex, p.hex) })).sort((a, b) => a.d - b.d);
   const ref = deCat[0] ? deCat[0].p : null;
+  const estN = estKey(est);
+  const buscarDup = () => (FUENTE[cat] || []).filter(p => !p.fija && hexOk(p.hex) && estKey(p.estampado) === estN)
+    .map(p => ({ p, d: dE(hex, p.hex) }))
+    .filter(x => x.d < 10 && (!estN || !hexOk(hex2) || !hexOk(x.p.hex2) || dE(hex2, x.p.hex2) < 15))
+    .sort((a, b) => a.d - b.d)[0];
+  const msgDup = p => p.tengo
+    ? `Ya tienes un tono muy parecido en tu inventario («${p.nombre}»).`
+    : `Ya existe un tono muy parecido en tu clóset («${p.nombre}»); puedes marcarlo como «La tengo» en Inventario.`;
   const { lista } = evaluarColor(hex);
   const mejorVal = lista.find(x => !x.evitar);
   const ev = D.evitar.filter(e => hexOk(e.hex)).map(e => ({ e, d: dE(hex, e.hex) })).sort((a, b) => a.d - b.d)[0];
@@ -1105,10 +1113,14 @@ function validarPaleta(hex, cat){
     }
     const niv = mejorVal ? (Number(mejorVal.c.nivel) || 4) : 4;
     const fam = (ref && ref.familia) || (mejorVal && mejorVal.c.familia) || '';
+    const dup = buscarDup();
+    if (dup) return { ok: true, dup: dup.p, ref, familia: fam, nivel: niv, motivo: msgDup(dup.p) };
     return { ok: true, ref, familia: fam, nivel: niv, motivo: `Encaja en tu paleta (parecido a ${mejorVal ? mejorVal.c.nombre : (ref ? ref.nombre : 'tu gama')}).` };
   }
   const dCat = deCat[0] ? deCat[0].d : 99;
   if (dCat <= 24) {
+    const dup = buscarDup();
+    if (dup) return { ok: true, dup: dup.p, ref, familia: ref ? ref.familia : '', nivel: '', motivo: msgDup(dup.p) };
     return { ok: true, ref, familia: ref ? ref.familia : '', nivel: '', motivo: `Encaja con tu clóset (tono parecido a ${ref.nombre}).` };
   }
   if (ev && ev.d < 15) {
@@ -2284,24 +2296,26 @@ function pintarNuevaPrenda(){
   const hex = $('np-hex').value.trim().toUpperCase(), hex2 = $('np-hex2').value.trim().toUpperCase();
   const nombre = $('np-nombre').value.trim() || 'Nueva prenda';
   const tmp = { id: 'tmp-nueva', categoria: cat, nombre, hex, hex2: (acc || est) ? hex2 : '', estampado: est };
-  const val = validarPaleta(hex, cat);
+  const val = validarPaleta(hex, cat, est, tmp.hex2);
   const gen = hexOk(hex) && val.ref ? generarCombosPara(tmp, val.ref) : { combinaciones: [], reglas: [] };
   const nComb = gen.combinaciones.length || gen.reglas.length;
+  const alerta = hexOk(hex) && (!val.ok || !!val.dup);
   const estado = !hexOk(hex) ? '<span class="badge gris">Falta color</span>'
-    : val.ok ? `<span class="badge ok">En tu paleta</span>`
-    : `<span class="badge alerta">Fuera de tu paleta</span>`;
+    : !val.ok ? '<span class="badge alerta">Fuera de tu paleta</span>'
+    : val.dup ? '<span class="badge alerta">Tono muy parecido</span>'
+    : '<span class="badge ok">En tu paleta</span>';
   const detalle = !hexOk(hex) ? 'Toma una foto o elige un color para evaluar si entra en tu paleta.'
     : val.motivo + (nComb ? ` Se generarán ${plural(nComb, 'combinación automática', 'combinaciones automáticas')}.` : '');
   prev.innerHTML = `<div class="card"><div class="pz-cab">${muestra(tmp)}<span class="tx"><span class="nm">${esc(nombre)}</span>
     <span class="sub">${esc([nomEstampado(est), hexOk(hex) ? hex : '', val.familia].filter(Boolean).join(' · '))}</span>
     <span class="sub">${estado}</span></span></div>
-    <p class="nota mt2 ${hexOk(hex) && !val.ok ? 'ojo' : ''}">${esc(detalle)}</p></div>`;
+    <p class="nota mt2 ${alerta ? 'ojo' : ''}">${esc(detalle)}</p></div>`;
   if (!hexOk(hex)) {
     accBox.innerHTML = `<button class="btn prim" type="button" disabled>Elige un color primero</button>`;
-  } else if (val.ok) {
+  } else if (val.ok && !val.dup) {
     accBox.innerHTML = `<button class="btn prim" type="button" data-a="guardar-nueva-prenda">Agregar a mi clóset</button>`;
   } else {
-    accBox.innerHTML = `<button class="btn prim" type="button" disabled>Fuera de tu paleta</button>
+    accBox.innerHTML = `<button class="btn prim" type="button" disabled>${val.dup ? 'Ya tienes un tono muy parecido' : 'Fuera de tu paleta'}</button>
       <button class="link" type="button" data-a="guardar-nueva-prenda" data-forzar="1" style="justify-content:center">Guardar de todas formas</button>`;
   }
 }
@@ -2314,8 +2328,8 @@ function crearPrendaNueva(el, forzar){
   if (!nombre) { toast('Escribe un nombre para la prenda'); $('np-nombre').focus(); return; }
   if (!hexOk(hex)) { toast('Elige o escribe un color HEX válido'); return; }
   if (hex2 && !hexOk(hex2)) { toast('El 2do color debe ir en formato HEX, por ejemplo #FFFFFF'); return; }
-  const val = validarPaleta(hex, cat);
-  if (!val.ok && !forzar) { toast('Esta prenda está fuera de tu paleta'); return; }
+  const val = validarPaleta(hex, cat, est, hex2);
+  if ((!val.ok || val.dup) && !forzar) { toast(val.dup ? 'Ya tienes un tono muy parecido' : 'Esta prenda está fuera de tu paleta'); return; }
   const prefCat = { superior: 'sup', pantalon: 'pan', capa: 'cap', zapatos: 'zap', cinturon: 'cin', accesorios: 'acc' }[cat] || 'pr';
   const slug = sinAcentos(nombre).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 26) || 'nueva';
   let id = `${prefCat}-${slug}`;
