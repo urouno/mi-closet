@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; font-src 'self'; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
@@ -165,6 +166,7 @@ body.con-ctx .wrap{padding-bottom:calc(var(--tabs) + env(safe-area-inset-bottom,
 .fila .abre{display:flex;align-items:center;gap:12px;flex:1;min-width:0;min-height:44px;text-align:left}
 .fila.off .abre{opacity:.5}
 .fila.actual,.fila.recien{background:var(--acc-w)}
+.fila.actual .fin,.fila.recien .fin{color:var(--ink2)}
 .fila.hecha .sub{color:var(--ok)}
 .fila .valor{color:var(--ink2);text-align:right}
 button.fila:active,.fila .abre:active{background:var(--well)}
@@ -279,7 +281,7 @@ button.fila:active,.fila .abre:active{background:var(--well)}
 .outfit-card{margin-top:16px;padding:14px 16px}
 .outfit-card .cab-out{display:flex;flex-wrap:wrap;align-items:baseline;gap:16px 8px;margin-bottom:8px}
 .outfit-card .cab-out .etq:empty{display:none}
-.outfit-card .cab-out .plan{flex:none;margin:-12px 0 -12px auto;font-size:var(--f4);white-space:nowrap}
+.outfit-card .cab-out .plan{flex:none;margin:-6px 0 -6px auto;font-size:var(--f4);white-space:nowrap}
 .outfit-card .cab-out .etq+.etq{font-variant-numeric:tabular-nums}
 .outfit-card .lista.plana{margin:14px -16px -14px}
 .outfit-card .lista.plana .fila{min-height:54px;padding:6px 16px}
@@ -689,7 +691,7 @@ function usarDatos(d){
   normalizar(d); d.cuando = Date.now();
   const antes = D; D = d;
   try { construir(); }
-  catch (e) { console.error(e); D = antes; if (antes) { try { construir(); } catch (e2) {} } throw new Error('DATOS'); }
+  catch (e) { console.error(e); D = antes; if (antes) { try { construir(); } catch (e2) { console.error(e2); } } throw new Error('DATOS'); }
   guardar(); sincronizarAzar(); revalidar();
   conservarOutfitHoy();
 }
@@ -2258,7 +2260,7 @@ function abrirHoja(titulo, cuerpo, pie){
     if (Borrador.conectar([g.dataset.a, g.dataset.id || g.dataset.k || ''].join(':'), $('hoja-in'), caja || $('hoja-in').querySelector('.cuerpo')) && caja) caja.open = true;
   }
   /* Con teclado: el foco entra a la ventana para que Tab y Esc funcionen dentro de ella */
-  if (!h.contains(document.activeElement)) { try { h.focus({ preventScroll: true }); } catch (e) {} }
+  if (!h.contains(document.activeElement)) { try { h.focus({ preventScroll: true }); } catch (e) { console.error(e); } }
 }
 function cerrarHoja(){
   const h = $('hoja'); $('velo').hidden = true; h.hidden = true; h.style.transform = ''; $('velo').style.opacity = ''; fnConfirmar = null;
@@ -2600,7 +2602,7 @@ window.addEventListener('storage', e => {
   if (e.key === K.datos && !enviando && $('hoja').hidden) {
     const copia = ls.get(K.datos); if (!datosValidos(copia)) return;
     const antes = D; D = normalizar(copia);
-    try { construir(); sincronizarAzar(); az.listo = false; revalidar(); render(); } catch (err) { console.error(err); D = antes; if (antes) { try { construir(); } catch (e2) {} } }
+    try { construir(); sincronizarAzar(); az.listo = false; revalidar(); render(); } catch (err) { console.error(err); D = antes; if (antes) { try { construir(); } catch (e2) { console.error(e2); } } }
   }
 });
 document.addEventListener('change', e => {
@@ -2672,7 +2674,7 @@ document.addEventListener('visibilitychange', () => {
 
 /* Copia sin conexión: sw.js guarda la página para que la app abra sin señal (solo en https, no como archivo local). */
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(e => console.error(e)); });
 }
 </script>
 </body>
