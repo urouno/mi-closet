@@ -132,10 +132,6 @@ body.con-ctx .wrap{padding-bottom:calc(var(--tabs) + env(safe-area-inset-bottom,
 .btn-capa{flex:none;display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 10px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line2);font-size:13px;font-weight:500;color:var(--ink2);white-space:nowrap;position:relative}
 .btn-capa svg{width:15px;height:15px;flex:none}
 .btn-capa[data-on="1"]{border-color:var(--acc);color:var(--ink);font-weight:600;background:var(--acc-w)}
-.ajustes{flex:none;width:40px;height:40px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line2);display:inline-flex;align-items:center;justify-content:center;color:var(--ink);position:relative}
-.barra-modo.hoy-top .ajustes{width:36px;height:36px}
-.ajustes svg{width:18px;height:18px}
-.ajustes[data-on="1"]{border-color:var(--acc);color:var(--acc);background:var(--acc-w)}
 
 /* Filtros activos (se quitan con un toque) */
 .filtros-hoy{display:flex;flex-wrap:wrap;gap:8px 6px;margin-top:8px}
@@ -243,8 +239,6 @@ button.fila:active,.fila .abre:active{background:var(--well)}
 .vista-sw button{min-height:26px;font-size:11.5px;font-weight:500;color:var(--ink2);text-align:center;padding:0 4px;position:relative}
 .vista-sw button+button{border-left:1px solid var(--line2)}
 .vista-sw button[aria-pressed="true"]{background:var(--seg-on);color:var(--seg-tx);font-weight:600}
-.look{display:grid;grid-template-columns:136px minmax(0,1fr);gap:12px;align-items:start}
-.look>*{min-width:0}
 .fig{--u:.775px;flex:none;position:relative;width:calc(var(--u)*160);height:calc(var(--u)*345)}
 .fig>*,.fig>.dib{position:absolute;left:0}
 .fig .lentes{left:calc(var(--u)*50)}
@@ -259,23 +253,38 @@ button.fila:active,.fila .abre:active{background:var(--well)}
 .lec+.lec{margin-top:10px}
 .lec .nm{margin-top:2px}
 
-/* Hoy: la figura y la lista corta de prendas con candado a 1 toque, todo en la primera pantalla */
-.piezas{display:flex;flex-direction:column;min-width:0}
-.pzc-fila{display:flex;align-items:center;gap:2px}
-.pzc-fila+.pzc-fila{border-top:1px solid var(--line-in)}
-.pzc{display:flex;align-items:center;gap:9px;min-height:39px;padding:2px 2px 2px 0;flex:1;min-width:0;text-align:left;border-radius:6px}
-.pzc .tx{flex:1;min-width:0;line-height:1.2}
-.pzc .etq{font-size:11px}
-.pzc .nm{font-size:13.5px;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-@media (max-width:340px){.pzc .nm{-webkit-line-clamp:3}}
-.pzc:active{background:var(--well)}
-.pzc-lock{flex:none;width:32px;height:36px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;color:var(--ink3);opacity:.42;position:relative}
-.pzc-lock::after{content:"";position:absolute;inset:-4px -6px}
+/* Espejo: la figura grande y, a su altura, el nombre de cada prenda de la cabeza a los pies */
+.espejo{position:relative;display:grid;grid-template-columns:47% minmax(0,1fr);gap:8px;background:var(--stage);border:1px solid var(--line-in);border-radius:8px;padding:0 6px 0 8px}
+.espejo .cuerpo{display:flex;align-items:center;justify-content:center;min-width:0}
+.espejo .piezas{display:flex;flex-direction:column;justify-content:space-evenly;padding:6px 0;min-width:0}
+.espejo.fijo .cuerpo{--u:.9px;padding:14px 0}
+.espejo .cuerpo .fig{--u:inherit}
+.pzc-fila{display:flex;align-items:center;gap:4px;min-height:44px}
+.pzc-fila+.pzc-fila{border-top:1px solid color-mix(in srgb,var(--ink) 9%,transparent)}
+.pzc{display:block;min-height:44px;padding:4px 2px;flex:1;min-width:0;text-align:left;border-radius:6px;line-height:1.2}
+/* Trabajo con cambio trae una prenda más */
+#espejo .piezas.siete .pzc-fila,#espejo .piezas.siete .pzc{min-height:40px}
+#espejo .piezas.siete .pzc{padding-block:3px}
+button.pzc:active{background:var(--well)}
+.pzc .etq{font-size:11.5px;line-height:1.25}
+.pzc .nm{font-size:14.5px;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.pzc.sin .nm{color:var(--ink2);font-weight:400}
+.pzc-lock{flex:none;width:36px;height:40px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;color:var(--ink3);position:relative}
+.pzc-lock::after{content:"";position:absolute;inset:-2px -4px}
 .pzc-lock svg{width:15px;height:15px;display:block}
-.pzc-lock[aria-pressed="true"]{color:var(--acc);opacity:1;background:var(--acc-w)}
-.sw40.chico{width:28px;height:28px;border-radius:5px}
-.sw40.chico svg{width:15px;height:15px}
-.lec-linea{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;align-items:center;gap:6px 10px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line-in)}
+.pzc-lock[aria-pressed="true"]{color:var(--on-acc);background:var(--acc)}
+/* Hoy ocupa justo la pantalla: el espejo crece con el espacio que queda */
+body.hoy .wrap{display:flex;flex-direction:column;min-height:calc(100dvh - env(safe-area-inset-top,0px));padding-bottom:calc(var(--tabs) + env(safe-area-inset-bottom,0px) + 72px)}
+.cab-hoy{display:flex;align-items:center;gap:14px;min-height:52px;margin-top:4px}
+.cab-hoy .tx{flex:1;min-width:0}
+.cab-hoy .h2{font-size:18px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cab-hoy .sub{font-size:12.5px;margin:0;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cab-hoy .link{min-height:44px;font-size:13.5px}
+#espejo{flex:1;margin:0 -16px;border-radius:0;border-inline:0;padding:0 12px 0 10px}
+#espejo .cuerpo{flex-direction:column}
+#espejo .vista-sw{margin:8px 0 6px;max-width:150px}
+#espejo .vista-sw button{min-height:32px;font-size:12.5px}
+.lec-linea{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;align-items:center;gap:6px 10px;min-height:44px}
 .lec-linea::-webkit-scrollbar{display:none}
 .lec-linea>*{flex:none}
 .lec-linea .chip{min-height:28px}
@@ -285,21 +294,8 @@ button.fila:active,.fila .abre:active{background:var(--well)}
 .duo .escena{width:100%;padding:8px 0 6px}
 .duo .fig{--u:.68px}
 .duo figcaption{font-size:var(--f5);color:var(--ink3)}
-@media (max-width:380px){.look{grid-template-columns:122px minmax(0,1fr);gap:10px}.look .escena .fig{--u:.69px}}
-@media (max-width:340px){.look{grid-template-columns:96px minmax(0,1fr);gap:8px}.look .escena .fig{--u:.53px}}
 
-/* Tarjeta del outfit */
-.outfit-card{margin-top:10px;padding:12px 14px}
-.outfit-card .cab-out{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 8px;margin-bottom:8px}
-.outfit-card .cab-info{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;min-width:0}
-.outfit-card .cab-out .etq:empty{display:none}
-.outfit-card .cab-acts{display:flex;align-items:center;gap:12px;margin-left:auto}
-.outfit-card .cab-acts .link{min-height:32px;margin:-4px 0;font-size:12.5px}
-.outfit-card .cab-out .etq{font-variant-numeric:tabular-nums}
-.outfit-card .lista.plana{margin:12px -14px -12px}
-.outfit-card .lista.plana .fila{min-height:50px;padding:6px 14px}
-.pz .fin .candado{display:inline-flex;align-items:center;gap:4px;font-size:var(--f5);font-weight:500;color:var(--acc)}
-.pz .fin .candado svg{width:14px;height:14px}
+/* Lo apartado para mañana */
 .plan-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;padding:8px 12px;background:var(--surface);border:1px solid var(--line);border-radius:8px;font-size:13px}
 .plan-bar .nm{font-size:13px;display:inline}
 
@@ -380,32 +376,37 @@ body.armar .wrap{display:flex;flex-direction:column;height:calc(100dvh - env(saf
 .op.no{opacity:.5}
 
 /* Hoy: otras opciones completas para comparar de un vistazo */
-.otras{margin-top:10px}
+.otras{margin-top:0}
 .otras .fila-otras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:6px}
 .otra{display:flex;justify-content:center;padding:6px 0;border-radius:8px;background:var(--stage);border:1px solid var(--line-in)}
 .otra .fig{--u:.225px}
-.look .escena .vista-sw+.fig{--u:.69px}
 .otra:active{transform:scale(.96)}
 
-/* Favoritos */
-.favs{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
-.fav{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.fav .abre-fav{display:grid;grid-template-columns:108px 1fr;gap:12px;width:100%;padding:12px;text-align:left;align-items:start}
+/* Favoritos: tus outfits colgados, de dos en dos */
+.cab-fav .seg{grid-auto-columns:auto}
+.cab-fav .seg button{padding:0 6px;font-size:13.5px}
+.cab-fav .seg button{white-space:nowrap}
+.cab-fav small{font-size:12px;opacity:.75;font-variant-numeric:tabular-nums}
+.cab-fav .linea{margin-top:6px;min-height:44px}
+.cab-fav .linea .link{font-size:13.5px;min-height:44px}
+.favs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fav{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.fav .abre-fav{flex:1;display:flex;flex-direction:column;justify-content:flex-start;width:100%;text-align:left}
 .fav .abre-fav:active{background:var(--well)}
-.fav .lam{height:156px;padding:10px 0 8px;display:flex;flex-direction:row;justify-content:center;align-items:flex-start;overflow:hidden;gap:0}
-.fav .lam .fig{--u:.39px}
-.fav .lam.dos .fig{--u:.32px}
-.fav .info{min-width:0;padding-top:2px}
-.fav .info>span{display:block}
-.fav .info>.paleta-mini{display:flex}
-.fav .info>.bitacora{display:-webkit-box}
-.fav .info .h2{font-size:16.5px;margin-top:4px}
-.fav .info .sub{margin-top:3px}
-.fav .paleta-mini{display:flex;gap:3px;margin-top:9px}
-.fav .paleta-mini i{width:16px;height:16px;border-radius:3px;box-shadow:inset 0 0 0 1px var(--swline)}
-.fav .bitacora{margin-top:8px;padding-left:9px;border-left:2px solid var(--line2);font-size:12.5px;line-height:1.4;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.fav .pie-fav{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;border-top:1px solid var(--line-in)}
-.fav .pie-acts{display:flex;align-items:center;gap:6px;margin-left:auto}
+.fav .lam{flex:none;display:flex;justify-content:center;align-items:center;height:214px;background:var(--stage);border-bottom:1px solid var(--line-in);overflow:hidden}
+.fav .lam .fig{--u:.57px}
+.fav .lam.dos .fig{--u:.47px}
+.fav.falta .lam .fig{opacity:.45}
+@media (max-width:350px){.fav .lam.dos .fig{--u:.42px}.cab-fav .seg button{padding:0 3px;font-size:12.5px}.fav .pie-fav>*{font-size:12.5px}}
+.fav .info{display:block;padding:9px 10px 10px}
+.fav .info .nm{font-size:14.5px;font-weight:600;line-height:1.22;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.fav .info .sub{font-size:12.5px;margin-top:3px}
+.fav .bitacora{margin-top:5px;font-size:12.5px;line-height:1.35;color:var(--ink2);font-style:italic;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.fav .pie-fav{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr);border-top:1px solid var(--line-in)}
+.fav .pie-fav>*{min-height:44px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:var(--acc);text-align:center}
+.fav .pie-fav>*+*{border-left:1px solid var(--line-in)}
+.fav .pie-fav .si,.fav .pie-fav .hecho{color:var(--ok);background:transparent;border-block:0;border-right:0}
+.fav .pie-fav button:active{background:var(--well)}
 
 /* Perfil: tu paleta abierta como un muestrario de telas */
 .heroe{position:relative;margin:4px -16px 0;padding:0 16px 14px;background:var(--stage);border-block:1px solid var(--line-in);text-align:center}
@@ -591,7 +592,7 @@ button.chip{min-height:32px;border-color:var(--line2)}
 
 /* Con ratón: las cosas que se pueden tocar responden al pasar el cursor */
 @media (hover:hover){
-  button.fila:not([disabled]):hover,.fila .abre:hover,.fav .abre-fav:hover,.cuadro:hover,.cerrar:hover,.estado:hover,.ajustes:hover,.btn-capa:hover,.atras:hover,.buscar .limpiar:hover,.filtro-chip:hover,button.chip:hover,.pzc:hover,.pzc-lock:hover,.tira-paleta:hover{background:var(--well)}
+  button.fila:not([disabled]):hover,.fila .abre:hover,.fav .abre-fav:hover,.cuadro:hover,.cerrar:hover,.estado:hover,.btn-capa:hover,.atras:hover,.buscar .limpiar:hover,.filtro-chip:hover,button.chip:hover,.pzc:hover,.pzc-lock:hover,.tira-paleta:hover{background:var(--well)}
   .link:hover{text-decoration-color:currentColor}
   .btn:hover{filter:brightness(.94)}
   .btn.sec:hover{background:var(--well);filter:none}
@@ -603,7 +604,7 @@ button.chip{min-height:32px;border-color:var(--line2)}
 
 /* Pantalla mediana: más ancho y la hoja como ventana centrada */
 @media (min-width:700px){
-  .favs{grid-template-columns:1fr 1fr}
+  .favs{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
   .ropa{grid-template-columns:repeat(auto-fill,minmax(124px,1fr))}
 }
 @media (min-width:900px){
@@ -612,8 +613,6 @@ button.chip{min-height:32px;border-color:var(--line2)}
   .wrap,.ctx .in,.tabs .in{max-width:760px}
   .cabeza{padding:10px 0 16px}
   .rotulo{margin-top:18px}
-  .outfit-card{margin-top:14px;padding:16px}
-  .outfit-card .lista.plana{margin:16px -16px -16px}
   .hoja{max-width:640px;inset:0;margin:auto;height:fit-content;max-height:86vh;max-height:86dvh;border-radius:12px;border:1px solid var(--line)}
   .hoja .pie{padding-bottom:12px}
   .asa{display:none}
@@ -643,10 +642,8 @@ button.chip{min-height:32px;border-color:var(--line2)}
   .ctx .in{max-width:none;min-height:46px}
   .toast{left:calc(var(--lado) + 16px);bottom:24px}
   body.con-ctx .toast{bottom:96px}
-  .favs{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
-  #pantalla .outfit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;align-items:start}
-  #pantalla .outfit .lista.plana{margin:0;border:1px solid var(--line);border-radius:8px}
-  body.armar .wrap{padding-bottom:96px}
+  body.armar .wrap,body.hoy .wrap{padding-bottom:96px}
+  #espejo{margin:0;border:1px solid var(--line-in);border-radius:8px}
   .arm-esc,.arm-celdas{margin:0;border-inline:1px solid var(--line-in)}
   .arm-celdas{border-bottom:1px solid var(--line-in)}
 }
@@ -1543,7 +1540,7 @@ function partirDePrenda(id, destino){
   if (estiloHoy && !porEstilo(base, m, estiloHoy).length) { estiloHoy = ''; guardarEstilos(); }
   az.actual = elegirConPeso(alContraste(porEstilo(base, m, estiloHoy), m).pool, m);
   az.fijas = [k]; az.nota = ''; az.listo = true;
-  recordar(az.actual); recalcularTotalHoy();
+  cuadrarCapa(); recordar(az.actual); recalcularTotalHoy();
   tab = 'hoy'; cerrarHoja(); render(); subir();
   return true;
 }
@@ -1578,6 +1575,49 @@ function poolHoy(){
   }
   const k = alContraste(pool, m);
   return { pool: k.pool, nota: nota || k.nota };
+}
+/* Poner o quitar la capa del outfit que estás viendo. Lo demás se queda igual; solo si ninguna capa va con él
+   se mueve lo mínimo. Lo que elijas también vale para los siguientes outfits, hasta que quites el filtro. */
+const conCapa = o => !!o && o.capa !== SIN_CAPA;
+/* Guardar la regla no debe volver a sortear: el outfit que ves se queda */
+const guardarRegla = v => { ponerPref('azar_capa', v); az.listo = true; };
+function ponerCapa(quiere){
+  const o = az.actual, m = az.modo; if (!o) return null;
+  const fijas = fijasHoy('capa'), l = poolDe(m, o).filter(x => conCapa(x) === quiere && fijas.every(f => igual(x, o, f)));
+  let mejor = null, pts = -1;
+  l.forEach(x => {
+    let n = 0; CAMPOS.forEach(k => { if (k !== 'capa' && igual(x, o, k)) n += PESO_PARECIDO[k]; });
+    if (x.capa === az.ultimaCapa) n += .25;
+    if (estiloHoy && estiloDe(x, m) === estiloHoy) n += .12;
+    const c = contraste(x, caraDe(m)); if (c) n += (3 - c.dist) * .03;
+    if (n > pts) { pts = n; mejor = x; }
+  });
+  if (!mejor) return null;
+  if (conCapa(o)) az.ultimaCapa = o.capa;
+  az.fijas = az.fijas.filter(k => k !== 'capa');
+  az.actual = mejor; az.nota = ''; recordar(mejor);
+  return CAMPOS.filter(k => k !== 'capa' && !igual(mejor, o, k));
+}
+/* Regla para los siguientes outfits: 'Con capa', 'Sin capa' o 'Indistinto' */
+function reglaCapa(v){
+  const antes = { o: az.actual, regla: az.capa, fijas: az.fijas.slice(), estilo: estiloHoy };
+  let mov = [];
+  if (v !== 'Indistinto' && az.actual && conCapa(az.actual) !== (v === 'Con capa')) {
+    mov = ponerCapa(v === 'Con capa');
+    if (!mov) { toast(az.fijas.length ? 'Ninguna capa va con lo que fijaste.' : 'No tienes una capa disponible que combine.', 4000); return false; }
+    if (estiloHoy && estiloDe(az.actual, az.modo) !== estiloHoy) { estiloHoy = ''; guardarEstilos(); }
+    marcada = 'capa';
+  }
+  if (az.capa !== v) guardarRegla(v);
+  recalcularTotalHoy(); render();
+  if (mov.length) toast('Para que combine también cambió: ' + mov.map(k => nomCampo(az.modo, k)).join(', '), 5000, { texto: 'Deshacer', fn(){
+    az.actual = antes.o; az.fijas = antes.fijas; az.nota = ''; if (estiloHoy !== antes.estilo) { estiloHoy = antes.estilo; guardarEstilos(); }
+    guardarRegla(antes.regla); recalcularTotalHoy(); render(); } });
+  return true;
+}
+/* Si elegiste a mano algo que contradice la regla de la capa, la regla se ajusta a lo que ves */
+function cuadrarCapa(){
+  if (az.capa !== 'Indistinto' && az.actual && conCapa(az.actual) !== (az.capa === 'Con capa')) guardarRegla('Indistinto');
 }
 function recalcularTotalHoy(){
   if (!az.actual) { az.total = 0; return; }
@@ -1911,6 +1951,7 @@ function pintar(){
   $('ctx').hidden = !barra; $('ctx-in').innerHTML = barra;
   document.body.classList.toggle('con-ctx', !!barra);
   document.body.classList.toggle('armar', tab === 'armar' && !!$('probador'));
+  document.body.classList.toggle('hoy', !!$('espejo'));
   ajustarPantalla(); animar();
   pintarSync(); volverA(foco);
   /* Confirmación visual: la prenda que acabas de cambiar se resalta un momento */
@@ -1963,47 +2004,35 @@ function lecturaCorta(m, o, ctx){
   }
   return out.length ? `<div class="lec-linea">${out.join('')}</div>` : '';
 }
-/* Hoy: cada prenda tiene cambio al tocar su nombre y candado directo a 1 toque a la derecha */
-function filaChica(m, o, k){
+/* Las prendas de un outfit, de la cabeza a los pies */
+const ordenPiezas = (m, o) => ['accesorios'].concat(m === 'normal' ? ['superior'] : o.superior ? ['trabajo', 'superior'] : ['trabajo'], ['capa', 'cinturon', 'pantalon', 'zapatos']);
+/* Una prenda junto a la figura. En Hoy se toca para cambiarla y trae su candado; la capa trae un interruptor: puesta o no. */
+function filaChica(ctx, m, o, k){
   const p = o[k] ? IDX[k][o[k]] : null; if (!p) return '';
-  const fija = az.fijas.indexOf(k) >= 0, et = etiquetaDe(m, k);
-  return `<div class="pzc-fila"><button type="button" class="pzc pz" data-a="pieza" data-ctx="hoy" data-k="${k}" aria-label="${esc(et + ': ' + p.nombre + '. Tocar para cambiar')}">${muestra(p, 'chico')}
-    <span class="tx"><span class="etq">${esc(et)}</span><span class="nm">${esc(p.nombre)}${estrella(p)}</span></span></button>
-    <button type="button" class="pzc-lock" data-a="fijar-hoy" data-k="${k}" aria-pressed="${fija}" aria-label="${esc((fija ? 'Soltar ' : 'Fijar ') + et.toLowerCase())}">${fija ? ICO_LOCK : ICO_UNLOCK}</button></div>`;
-}
-/* Una prenda del outfit. Con ctx ('hoy' o 'armar' o 'fav') la fila se toca. */
-function filaPieza(ctx, m, o, k){
-  const p = o[k] ? IDX[k][o[k]] : null; if (!p) return '';
-  const fija = ctx === 'hoy' && az.fijas.indexOf(k) >= 0;
-  let sub = '';
-  if (k === 'zapatos') { const pa = IDX.pantalon[o.pantalon]; sub = R.invisibles[p.id] ? 'Calcetines invisibles' : pa ? 'Calcetines ' + corto(pa.nombre).toLowerCase() + ', como el pantalón' : ''; }
-  else if (k === 'accesorios') sub = [p.metal, p.armazon].filter(Boolean).join(' · ');
-  const dentro = `${muestra(p)}<span class="tx"><span class="etq">${esc(etiquetaDe(m, k))}</span><span class="nm">${esc(p.nombre)}${estrella(p)}</span>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</span>
-    <span class="fin">${fija ? `<span class="candado">${ICO_LOCK}Fija</span>` : ''}${ctx ? FLECHA : ''}</span>`;
-  if (ctx === 'fav') return p.fija ? `<div class="fila pz" data-k="${k}">${dentro}</div>` : `<button type="button" class="fila pz" data-a="editar" data-id="${esc(p.id)}">${dentro}</button>`;
-  return ctx ? `<button type="button" class="fila pz" data-a="pieza" data-ctx="${ctx}" data-k="${k}">${dentro}</button>` : `<div class="fila pz" data-k="${k}">${dentro}</div>`;
+  const fija = ctx === 'hoy' && az.fijas.indexOf(k) >= 0, et = etiquetaDe(m, k), capa = k === 'capa', sin = p.id === SIN_CAPA;
+  const dentro = `<span class="etq">${esc(et)}${capa && fija ? ' · fija' : ''}</span><span class="nm">${esc(p.nombre)}${estrella(p)}</span>`;
+  if (!ctx || (ctx === 'fav' && p.fija)) return `<div class="pzc-fila"><div class="pzc pz ${sin ? 'sin' : ''}" data-k="${k}">${dentro}</div></div>`;
+  if (ctx === 'fav') return `<div class="pzc-fila"><button type="button" class="pzc pz" data-a="editar" data-id="${esc(p.id)}" data-k="${k}">${dentro}</button></div>`;
+  return `<div class="pzc-fila"><button type="button" class="pzc pz ${sin ? 'sin' : ''}" data-a="pieza" data-ctx="hoy" data-k="${k}" aria-label="${esc(et + ': ' + p.nombre + '. Tocar para ' + (sin ? 'elegir una' : 'cambiar'))}">${dentro}</button>
+    ${capa ? sw('hoy-capa', !sin, '', 'Llevar capa')
+      : `<button type="button" class="pzc-lock" data-a="fijar-hoy" data-k="${k}" aria-pressed="${fija}" aria-label="${esc((fija ? 'Soltar ' : 'Fijar ') + et.toLowerCase())}">${fija ? ICO_LOCK : ICO_UNLOCK}</button>`}</div>`;
 }
 function vistaOutfit(m, o, ctx){
   const g = k => o[k] ? IDX[k][o[k]] : null;
   const pa = g('pantalon'), z = g('zapatos'), b = g('cinturon'), ca = g('capa') || IDX.capa[SIN_CAPA], a = g('accesorios'), t = g('superior'), w = g('trabajo');
   if (!pa || !z || !b || !a || (m === 'normal' ? !t : !w)) return `<p class="txt2"><b>Outfit incompleto.</b> Usa una prenda que ya no existe en tu hoja.</p>`;
-  const inv = !!R.invisibles[z.id], f = k => filaPieza(ctx, m, o, k);
+  const fig = arriba => figura(arriba, ca, b, pa, z, a, !!R.invisibles[z.id]), dual = m === 'trabajo' && t;
+  const piezas = ordenPiezas(m, o).map(k => filaChica(ctx, m, o, k)).join('');
   if (ctx === 'hoy') {
-    const ks = (m === 'normal' ? ['superior'] : t ? ['trabajo', 'superior'] : ['trabajo']).concat(BASE_KEYS), piezas = ks.map(k => filaChica(m, o, k)).join('');
-    const dual = m === 'trabajo' && t;
     const verCambio = dual && azVista === 'cambio';
     const swVista = dual ? `<div class="vista-sw" role="group" aria-label="Momento del día">
       <button type="button" data-a="az-vista" data-v="trabajo" aria-pressed="${!verCambio}">Trabajo</button>
       <button type="button" data-a="az-vista" data-v="cambio" aria-pressed="${verCambio}">Después</button></div>` : '';
-    return `<div class="look"><div class="escena">${swVista}${figura(m === 'normal' ? t : (verCambio ? t : w), ca, b, pa, z, a, inv)}</div><div class="piezas">${piezas}</div></div>${lecturaCorta(m, o, 'hoy')}`;
+    return `<section class="espejo" id="espejo" aria-label="Tu outfit"><div class="cuerpo">${swVista}${fig(m === 'normal' || verCambio ? t : w)}</div><div class="piezas ${dual ? 'siete' : ''}">${piezas}</div></section>${lecturaCorta(m, o, 'hoy')}`;
   }
-  const base = f('pantalon') + f('zapatos') + f('cinturon') + f('capa') + f('accesorios');
-  /* .outfit: en computadora la figura queda a la izquierda y las prendas a la derecha */
-  if (m === 'normal') return `<div class="outfit"><div class="look"><div class="escena">${figura(t, ca, b, pa, z, a, inv)}</div><div>${lectura(m, o)}</div></div><div class="lista plana">${f('superior')}${base}</div></div>`;
-  if (t) return `<div class="outfit"><div><div class="duo"><figure><div class="escena">${figura(w, ca, b, pa, z, a, inv)}</div><figcaption>En el trabajo</figcaption></figure><figure><div class="escena">${figura(t, ca, b, pa, z, a, inv)}</div><figcaption>Después</figcaption></figure></div>
-    <div class="mt2">${lectura(m, o)}</div></div>
-    <div class="lista plana">${f('trabajo')}${f('superior')}${base}</div></div>`;
-  return `<div class="outfit"><div class="look"><div class="escena">${figura(w, ca, b, pa, z, a, inv)}</div><div>${lectura(m, o)}</div></div><div class="lista plana">${f('trabajo')}${base}</div></div>`;
+  const dos = dual ? `<div class="duo"><figure><div class="escena">${fig(w)}</div><figcaption>En el trabajo</figcaption></figure><figure><div class="escena">${fig(t)}</div><figcaption>Después</figcaption></figure></div><div class="piezas mt1">${piezas}</div>`
+    : `<div class="espejo fijo"><div class="cuerpo">${fig(m === 'normal' ? t : w)}</div><div class="piezas">${piezas}</div></div>`;
+  return dos + `<details class="mas"><summary>Contraste y color ${FLECHA}</summary><div class="card mt1">${lectura(m, o)}</div></details>`;
 }
 function pista(ctx, m, o){
   if (ctx === 'hoy' && az.capa === 'Sin capa') return '';
@@ -2103,27 +2132,19 @@ function vHoy(){
     if (!retomarPuesto() && !retomarPlan()) { sortear(); if (planDe(hoy())) az.nota = 'El outfit que dejaste para hoy ya no está disponible; aquí va otro.'; }
     az.listo = true;
   }
-  const m = az.modo, o = az.actual, filtros = filtrosActivosHoy(), extra = filtros.map(x => x.t).join(' · ');
+  const m = az.modo, o = az.actual, filtros = filtrosActivosHoy(), extra = filtros.map(x => x.t).concat(az.capa === 'Indistinto' ? [] : 'siempre ' + az.capa.toLowerCase()).join(' · ');
   const ult = o ? ultimaVez(m, o) : '', esManana = o && esPlan(planDe(manana()), m, o);
-  const txtCapa = az.capa === 'Con capa' ? 'Con capa' : az.capa === 'Sin capa' ? 'Sin capa' : 'Capa: auto';
-  const cuerpo = o ? `<section class="card outfit-card">
-      <div class="cab-out">
-        <div class="cab-info"><span class="etq">${az.total > 1 ? fmtN(az.total) + ' posibles' : 'Única opción'}</span>${ult ? `<span class="etq">· Usado ${esc(cuandoFue(ult))}</span>` : ''}</div>
-        <div class="cab-acts">
-          <button type="button" class="link" data-a="az-ajustar">Armar</button>
-          <button type="button" class="link plan" data-a="az-manana" aria-pressed="${!!esManana}">${esManana ? '✓ Mañana' : 'Para mañana'}</button>
-        </div>
-      </div>
-      ${az.nota ? `<p class="nota" style="margin-bottom:8px">${esc(az.nota)}</p>` : ''}
-      ${vistaOutfit(m, o, 'hoy')}</section>${avisoPlan(m, o)}${htmlOtras()}`
+  const cuerpo = o ? `<div class="cab-hoy"><div class="tx"><h2 class="h2">${esc(nombreAuto(m, o))}</h2><span class="sub">${esc(az.nota || [az.total > 1 ? fmtN(az.total) + ' posibles' + (az.capa === 'Indistinto' ? '' : ' ' + az.capa.toLowerCase()) : 'Única opción', ult ? 'usado ' + cuandoFue(ult) : ''].filter(Boolean).join(' · '))}</span></div>
+        <button type="button" class="link" data-a="az-ajustar">Armar</button>
+        <button type="button" class="link plan" data-a="az-manana" aria-pressed="${!!esManana}" aria-label="${esManana ? 'Apartado para mañana. Tocar para quitar' : 'Apartar para mañana'}">${esManana ? '✓ Mañana' : 'Mañana'}</button></div>
+      ${vistaOutfit(m, o, 'hoy')}${avisoPlan(m, o)}${htmlOtras()}`
     : `<div class="vacio"><p class="h2">Sin outfits</p>${si(pref.solo_inventario) ? 'Ninguno sale con tus prendas disponibles y estas opciones.' : 'Ninguno sale con estas opciones.'}
         <button class="btn sec" type="button" data-a="hoy-opciones">Cambiar opciones</button></div>${avisoPlan(m, o)}`;
   return cabeza()
     + `<div class="barra-modo hoy-top">
         ${seg('azmodo', [['normal', 'Normal'], ['trabajo', 'Trabajo']], m, 'Tipo de outfit')}
         <div class="der-hoy">
-          <button type="button" class="btn-capa" data-a="az-capa-ciclo" data-on="${az.capa !== 'Indistinto' ? 1 : 0}" aria-label="Filtro de capa: ${txtCapa}. Tocar para cambiar">${icoCat('capa')}${txtCapa}</button>
-          <button type="button" class="ajustes" data-a="hoy-opciones" data-on="${filtros.length ? 1 : 0}" aria-label="Opciones de hoy${extra ? ': ' + esc(extra) : ''}">${ICO_AJUSTES}</button>
+          <button type="button" class="btn-capa" data-a="hoy-opciones" data-on="${extra ? 1 : 0}" aria-label="Opciones de hoy${extra ? ': ' + esc(extra) : ''}">${ICO_AJUSTES}Opciones</button>
         </div>
       </div>`
     + (filtros.length ? `<div class="filtros-hoy">${filtros.map(x => `<button type="button" class="filtro-chip" data-a="quitar-filtro" data-k="${x.k}" aria-label="Quitar filtro: ${esc(x.t)}">${esc(x.t)}${ICO_X}</button>`).join('')}</div>` : '')
@@ -2145,7 +2166,7 @@ function hojaOpcionesHoy(){
   const prendasCat = (FUENTE[opCatHoy] || []).filter(p => !p.fija && conteo[p.id]);
   const nomCortoCat = k => k === 'trabajo' ? 'Trabajo' : k === 'superior' ? (m === 'trabajo' ? 'Cambio' : 'Arriba') : (CAT[k] ? CAT[k].nombre.split(/ [oy] | ?\/ ?/)[0] : k);
   abrirHoja('Opciones de hoy', `
-    <span class="etq">Clima / capa</span>
+    <span class="etq">Capa en los outfits que te propone</span>
     <div class="mt1">${seg('azcapa', [['Indistinto', 'Da igual'], ['Con capa', 'Con capa'], ['Sin capa', 'Sin capa']], az.capa, 'Capa')}</div>
     <h3 class="h3">Quiero usar esta prenda hoy</h3>
     <div class="pills" data-g="op-cat" role="group" aria-label="Categoría para elegir prenda" style="margin-top:4px">${catsHoy.map(k =>
@@ -2276,7 +2297,15 @@ function ajustarPantalla(){
     p.style.setProperty('--u', Math.min((p.clientHeight - 52) / 340, p.clientWidth / 250).toFixed(3) + 'px');
     colocarRieles(false);
   }
-  const ot = $('otras'); if (ot) { ot.hidden = false; ot.hidden = document.documentElement.scrollHeight > window.innerHeight + 1; }
+  const es = $('espejo');
+  if (es) {
+    const c = es.querySelector('.cuerpo'), sv = c.querySelector('.vista-sw'), mide = () => {
+      c.style.setProperty('--u', '.1px'); /* primero chica, para que no empuje el alto */
+      c.style.setProperty('--u', Math.max(.5, Math.min((es.clientHeight - 20 - (sv ? sv.offsetHeight + 14 : 0)) / 345, c.clientWidth / 164, 1.7)).toFixed(3) + 'px'); };
+    const ot = $('otras'), sobra = () => document.documentElement.scrollHeight > window.innerHeight + 1;
+    if (ot) { ot.hidden = false; c.style.setProperty('--u', '.1px'); ot.hidden = sobra(); }
+    mide();
+  }
 }
 window.addEventListener('resize', () => { if (D && !$('app').hidden) ajustarPantalla(); });
 /* Detalle: contraste, color junto a la cara y la capa que lo mejora */
@@ -2330,15 +2359,6 @@ function cuandoFue(f){
   const d = Math.round((new Date(new Date().toDateString()) - new Date(p[0], p[1] - 1, p[2])) / 864e5);
   return d <= 0 ? 'hoy' : d === 1 ? 'ayer' : d < 14 ? 'hace ' + d + ' días' : 'el ' + fechaCorta(f);
 }
-/* Los colores grandes del outfit, para la tira de la tarjeta */
-function coloresDe(m, o){
-  const out = [];
-  [m === 'trabajo' ? 'trabajo' : 'superior', 'superior', 'capa', 'pantalon', 'zapatos'].forEach(k => {
-    const p = o[k] && o[k] !== SIN_CAPA && IDX[k] ? IDX[k][o[k]] : null;
-    if (p && hexOk(p.hex) && !out.some(h => mismoHex(h, p.hex))) out.push(p.hex);
-  });
-  return out;
-}
 function vFavoritos(){
   if (!D.favoritos.length) return cabeza() + `<div class="vacio"><p class="h2">Sin favoritos</p>Se guardan con el corazón en Hoy o al terminar en Armar.
     <button class="btn sec" type="button" data-a="tab" data-v="hoy">Ir a Hoy</button></div>`;
@@ -2355,26 +2375,19 @@ function vFavoritos(){
   const opsFiltro = [['todos', 'Todos']].concat(n.disp < n.todos ? [['disp', 'Disponibles']] : []).concat([['normal', 'Normal'], ['trabajo', 'Trabajo']]);
   const planM = planDe(manana());
   return cabeza()
-    + `<div class="pills" data-g="fav" role="group" aria-label="Filtrar favoritos">${opsFiltro.map(([v, t]) =>
-        `<button type="button" class="pill simple" data-a="fav-filtro" data-v="${v}" aria-pressed="${favFiltro === v}">${t} <small>${n[v]}</small></button>`).join('')}</div>`
-    + `<div class="linea" style="margin-top:4px"><span class="etq">${favOrden === 'usados' ? 'Más usados primero' : 'Más recientes primero'}</span><button type="button" class="link" data-a="fav-orden">${favOrden === 'usados' ? 'Ver recientes' : 'Ver más usados'}</button></div>`
+    + `<div class="cab-fav"><div class="seg" role="group" aria-label="Filtrar favoritos">${opsFiltro.map(([v, t]) =>
+        `<button type="button" data-a="fav-filtro" data-v="${v}" aria-pressed="${favFiltro === v}">${t} <small>${n[v]}</small></button>`).join('')}</div>
+      <div class="linea"><span class="nota">${favOrden === 'usados' ? 'Más usados primero' : 'Más recientes primero'}</span><button type="button" class="link" data-a="fav-orden">${favOrden === 'usados' ? 'Ver recientes' : 'Ver más usados'}</button></div></div>`
     + (fs.length ? `<div class="favs">${fs.map(f => {
-      const m = modoDeFav(f), o = outfitDeFav(f), falta = faltaDe(o), u = usos(f), e = estiloDe(o, m);
+      const m = modoDeFav(f), o = outfitDeFav(f), falta = faltaCampoDe(o), u = usos(f), id = esc(f.id);
       const yaHoy = String(f.ultimo_uso || '').slice(0, 10) === hoy(), esMan = esPlan(planM, m, o);
-      return `<article class="fav"><button type="button" class="abre-fav" data-a="ver-fav" data-id="${esc(f.id)}">
-          <span class="lam escena ${m === 'trabajo' && o.superior ? 'dos' : ''}">${laminas(m, o)}</span>
-          <span class="info">
-            <span class="etq">${esc([ESTILO[e] ? ESTILO[e].nombre : '', m === 'trabajo' ? 'Trabajo' : ''].filter(Boolean).join(' · '))}</span>
-            <span class="h2">${esc(f.nombre || 'Sin nombre')}</span>
-            <span class="sub ${falta ? 'ojo' : ''}">${falta ? 'Falta ' + esc(falta) : u ? 'Usado ' + plural(u, 'vez', 'veces') : 'Aún sin usar'}</span>
-            <span class="paleta-mini" aria-hidden="true">${coloresDe(m, o).map(h => `<i style="background:${h}"></i>`).join('')}</span>
-            ${f.nota ? `<span class="bitacora">${esc(f.nota)}</span>` : ''}
-          </span></button>
-        <div class="pie-fav"><span class="nota">${f.ultimo_uso ? 'Usado ' + cuandoFue(f.ultimo_uso) : f.fecha ? 'Guardado ' + cuandoFue(f.fecha) : 'Sin usar'}</span>
-          <div class="pie-acts">
-            ${!falta ? `<button class="btn ${esMan ? 'hecho' : 'sec'} chico" type="button" data-a="fav-manana" data-id="${esc(f.id)}" aria-pressed="${esMan}">${esMan ? '✓ Mañana' : 'Mañana'}</button>` : ''}
-            ${yaHoy ? '<span class="nota" style="color:var(--ok);font-weight:600;padding:0 4px">Usado hoy</span>' : `<button class="btn sec chico" type="button" data-a="fav-usado" data-id="${esc(f.id)}">Lo usé hoy</button>`}
-          </div></div></article>`;
+      const estado = falta ? 'Falta ' + falta.texto : u ? 'Usado ' + plural(u, 'vez', 'veces') + (f.ultimo_uso ? ' · ' + cuandoFue(f.ultimo_uso) : '') : 'Aún sin usar';
+      return `<article class="fav ${falta ? 'falta' : ''}"><button type="button" class="abre-fav" data-a="ver-fav" data-id="${id}">
+          <span class="lam ${m === 'trabajo' && o.superior ? 'dos' : ''}">${laminas(m, o)}</span>
+          <span class="info"><span class="nm">${esc(f.nombre || 'Sin nombre')}</span><span class="sub ${falta ? 'ojo' : ''}">${esc((m === 'trabajo' ? 'Trabajo · ' : '') + estado)}</span>${f.nota ? `<span class="bitacora">${esc(f.nota)}</span>` : ''}</span></button>
+        <div class="pie-fav">${falta ? `<button type="button" data-a="${falta.borrada ? 'fav-armar' : 'fav-reemplazar'}" data-id="${id}">Arreglar</button>`
+            : `<button type="button" class="${esMan ? 'si' : ''}" data-a="fav-manana" data-id="${id}" aria-pressed="${esMan}">${esMan ? '✓ Mañana' : 'Mañana'}</button>`}
+          ${yaHoy ? '<span class="si">✓ Usado hoy</span>' : `<button type="button" data-a="fav-usado" data-id="${id}">Lo usé hoy</button>`}</div></article>`;
     }).join('')}</div>` : `<div class="vacio">Ningún favorito en este filtro.</div>`);
 }
 function hojaFavorito(id){
@@ -2385,7 +2398,7 @@ function hojaFavorito(id){
     <p class="txt2">${u ? 'Lo has usado ' + plural(u, 'vez', 'veces') + (f.ultimo_uso ? '; la última, el ' + fechaCorta(f.ultimo_uso) : '') + '.' : 'Aún no lo marcas como usado.'}</p>
     ${fc ? `<div class="consejo mt2"><div class="tx"><b class="ojo">Falta ${esc(fc.texto)}.</b>${!fc.borrada ? '<br><button type="button" class="link" data-a="fav-reemplazar" data-id="' + esc(f.id) + '">Reemplazar esta prenda en Armar</button>' : ''}</div></div>` : ''}
     ${f.nota ? `<div class="card pozo mt2"><span class="etq">Bitácora</span><p class="txt2 mt1">${esc(f.nota)}</p></div>` : ''}
-    <div class="card mt2">${vistaOutfit(m, o, 'fav')}</div>
+    <div class="mt2">${vistaOutfit(m, o, 'fav')}</div>
     <div class="acciones mt2">
       ${!fc ? `<button class="link" type="button" data-a="fav-hoy" data-id="${esc(f.id)}">Llevar a Hoy</button>` : ''}
       <button class="link" type="button" data-a="fav-armar" data-id="${esc(f.id)}">Editar en Armar</button>
@@ -3039,7 +3052,7 @@ const ACC = {
     else if (n === 'tema') { aplicarTema(v); render(); }
     else if (n.startsWith('pref:')) { ponerPref(n.slice(5), v); render(); }
     else if (n === 'azcapa') {
-      ponerPref('azar_capa', v); az.fijas = az.fijas.filter(k => k !== 'capa'); sortear(); az.listo = true; render();
+      reglaCapa(v);
       if (el.closest('#hoja')) hojaOpcionesHoy();
     }
     else if (n === 'f-nivel') el.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === el)));
@@ -3057,7 +3070,7 @@ const ACC = {
   completar(){ const o = sortearArmar(); if (!o || clave(o) === clave(arm.o)) toast(arm.fijas.length ? 'Con lo que fijaste no hay otro outfit.' : estiloArmar ? 'No hay otro outfit con este estilo.' : 'Por ahora es el único outfit posible.'); else ponerArmar(o); },
   'poner-capa'(el){
     const id = el.dataset.id;
-    if (el.dataset.ctx === 'hoy') { const o = az.actual, x = o && poolDe(az.modo, o).find(x => x.capa === id && CAMPOS.every(k => k === 'capa' || igual(x, o, k))); if (x) { az.actual = x; az.nota = ''; recalcularTotalHoy(); } }
+    if (el.dataset.ctx === 'hoy') { const o = az.actual, x = o && poolDe(az.modo, o).find(x => x.capa === id && CAMPOS.every(k => k === 'capa' || igual(x, o, k))); if (x) { az.actual = x; az.nota = ''; cuadrarCapa(); recalcularTotalHoy(); } }
     else { cerrarHoja(); elegirRiel('capa', id); return; }
     marcada = 'capa'; render();
   },
@@ -3108,7 +3121,7 @@ const ACC = {
     {
       if (estiloHoy && estiloDe(a.x, m) !== estiloHoy) { estiloHoy = ''; guardarEstilos(); }
       az.actual = a.x; az.nota = ''; if (k === 'trabajo' && az.playera) az.playera = a.x.trabajo;
-      recordar(a.x); recalcularTotalHoy();
+      cuadrarCapa(); recordar(a.x); recalcularTotalHoy();
     }
     marcada = k; cerrarHoja(); render();
   },
@@ -3124,11 +3137,7 @@ const ACC = {
   'fijar-hoy'(el){ const k = el.dataset.k, i = az.fijas.indexOf(k); if (i >= 0) az.fijas.splice(i, 1); else az.fijas.push(k); recalcularTotalHoy(); render(); },
   /* Hoy */
   'az-vista'(el){ azVista = el.dataset.v === 'cambio' ? 'cambio' : 'trabajo'; render(); },
-  'az-capa-ciclo'(){
-    const ordenCapa = ['Indistinto', 'Con capa', 'Sin capa'];
-    const sig = ordenCapa[(ordenCapa.indexOf(az.capa) + 1) % ordenCapa.length];
-    ponerPref('azar_capa', sig); az.fijas = az.fijas.filter(k => k !== 'capa'); sortear(); az.listo = true; render();
-  },
+  'hoy-capa'(){ if (az.actual) reglaCapa(conCapa(az.actual) ? 'Sin capa' : 'Con capa'); },
   'op-cat-hoy'(el){ opCatHoy = el.dataset.v; hojaOpcionesHoy(); },
   'partir-prenda'(el){ partirDePrenda(el.dataset.id, 'hoy'); },
   'az-otro'(){ const ant = az.actual; sortear(); az.otras = ant ? [ant] : []; render(); }, /* el anterior queda abajo por si te gustaba más */
@@ -3157,8 +3166,7 @@ const ACC = {
   'hoy-opciones'(){ hojaOpcionesHoy(); },
   'quitar-filtro'(el){
     const k = el.dataset.k;
-    if (k === 'capa') { ponerPref('azar_capa', 'Indistinto'); az.fijas = az.fijas.filter(x => x !== 'capa'); sortear(); az.listo = true; }
-    else if (k === 'playera') { az.playera = ''; az.fijas = az.fijas.filter(x => x !== 'trabajo'); sortear(); az.listo = true; }
+    if (k === 'playera') { az.playera = ''; az.fijas = az.fijas.filter(x => x !== 'trabajo'); sortear(); az.listo = true; }
     else if (k === 'cambio') { ponerPref('trabajo_con_cambio', true); az.fijas = az.fijas.filter(x => x !== 'superior'); sortear(); az.listo = true; }
     else if (k === 'fijas') { az.fijas = []; recalcularTotalHoy(); }
     else if (k === 'estilo') { estiloHoy = ''; guardarEstilos(); sortear(); az.listo = true; }
@@ -3200,7 +3208,7 @@ const ACC = {
     const m = modoDeFav(f), o = outfitDeFav(f);
     if (faltaDe(o)) { toast('A este favorito le falta una prenda disponible.'); return; }
     az.modo = m; az.actual = o; az.fijas = []; az.nota = ''; az.listo = true; azVista = 'trabajo';
-    recalcularTotalHoy(); cerrarHoja(); irA('hoy');
+    cuadrarCapa(); recalcularTotalHoy(); cerrarHoja(); irA('hoy');
   },
   'fav-armar'(el){ const f = D.favoritos.find(x => String(x.id) === el.dataset.id); if (f) abrirEnArmar(modoDeFav(f), outfitDeFav(f)); },
   'fav-reemplazar'(el){
