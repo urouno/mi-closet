@@ -44,11 +44,11 @@
   padding-top:env(safe-area-inset-top,0px);
 }
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){--bg:#121211;--surface:#191917;--well:#23221F;--stage:#201F1C;--seg-on:#2F2E2A;--seg-tx:var(--ink);--ink:#EFECE6;--ink2:#B8B4AC;--ink3:#8F8B83;--line:#2D2C28;--line-in:#23221F;--line2:#46443E;
+  :root:not([data-theme="light"]){--bg:#121211;--surface:#191917;--well:#23221F;--stage:#33312C;--seg-on:#2F2E2A;--seg-tx:var(--ink);--ink:#EFECE6;--ink2:#B8B4AC;--ink3:#8F8B83;--line:#2D2C28;--line-in:#23221F;--line2:#46443E;
     --swline:rgba(255,255,255,.18);--ojo:#F2948A;--ok:#8CC79A;--sage:#8CC79A;--ochre:#E0B860;--indigo:#A9B8D2;
     --acc:var(--accent-claro);--on-acc:#121211;--acc-w:rgba(var(--accc-rgb),.12)}
 }
-:root[data-theme="dark"]{--bg:#121211;--surface:#191917;--well:#23221F;--stage:#201F1C;--seg-on:#2F2E2A;--seg-tx:var(--ink);--ink:#EFECE6;--ink2:#B8B4AC;--ink3:#8F8B83;--line:#2D2C28;--line-in:#23221F;--line2:#46443E;
+:root[data-theme="dark"]{--bg:#121211;--surface:#191917;--well:#23221F;--stage:#33312C;--seg-on:#2F2E2A;--seg-tx:var(--ink);--ink:#EFECE6;--ink2:#B8B4AC;--ink3:#8F8B83;--line:#2D2C28;--line-in:#23221F;--line2:#46443E;
   --swline:rgba(255,255,255,.18);--ojo:#F2948A;--ok:#8CC79A;--sage:#8CC79A;--ochre:#E0B860;--indigo:#A9B8D2;
   --acc:var(--accent-claro);--on-acc:#121211;--acc-w:rgba(var(--accc-rgb),.12)}
 
@@ -60,9 +60,9 @@ body{min-height:100%;background:var(--bg);color:var(--ink);
 /* Con una hoja abierta el fondo se queda quieto (overflow:hidden no basta en Safari de iPhone) */
 body.bloq{position:fixed;left:0;right:0;overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;text-align:inherit}
-button,.btn,.fila,.pill,.chip,.cuadro,.opt,.fav,.tabs button,.slot{transition:background-color .12s,color .12s,border-color .12s,transform .12s}
+button,.btn,.fila,.pill,.chip,.cuadro,.op,.otra,.fav,.tabs button,.candado-p{transition:background-color .12s,color .12s,border-color .12s,transform .12s}
 /* ---------- Movimiento: solo cuando algo cambia de verdad (ver animar() en el código) ---------- */
-.btn:active,.cuadro:active,.pill:active,.filtro-chip:active,.btn-capa:active,.slot:active{transform:scale(.96)}
+.btn:active,.cuadro:active,.pill:active,.filtro-chip:active,.btn-capa:active,.candado-p:active,.op:active{transform:scale(.96)}
 .tabs button:active svg{transform:scale(.88)}
 @keyframes vestir{from{opacity:0;transform:translateY(-8px) scale(.95)}}
 @keyframes relevo{from{opacity:0;transform:translateX(8px)}}
@@ -86,7 +86,7 @@ input,select,textarea{font:inherit;color:inherit}
 [hidden]{display:none!important}
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
 .wrap{max-width:560px;margin:0 auto;padding:0 16px calc(var(--tabs) + env(safe-area-inset-bottom,0px) + 28px)}
-body.con-ctx .wrap{padding-bottom:calc(var(--tabs) + env(safe-area-inset-bottom,0px) + 96px)}
+body.con-ctx .wrap{padding-bottom:calc(var(--tabs) + env(safe-area-inset-bottom,0px) + 72px)}
 
 /* Texto */
 .titulo{font-size:var(--f1);font-weight:600;line-height:1.2;letter-spacing:-.015em}
@@ -186,8 +186,8 @@ button.fila:active,.fila .abre:active{background:var(--well)}
 
 /* Muestra de color de una prenda: el color con el ícono de su tipo encima */
 .sw40{flex:none;width:42px;height:42px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--swline);position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center}
-.sw40 i,.dot i,.swg i{position:absolute;top:0;right:0;bottom:0;width:50%}
-.sw40 svg,.swg svg{position:relative;z-index:1;width:24px;height:24px;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.sw40 i{position:absolute;top:0;right:0;bottom:0;width:50%}
+.sw40 svg{position:relative;z-index:1;width:24px;height:24px;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .sw40 svg{width:21px;height:21px}
 .none{background:transparent!important;box-shadow:none!important;border:1px dashed var(--line2)!important;color:var(--ink3)}
 .none svg{stroke:var(--ink3)!important}
@@ -245,29 +245,17 @@ button.fila:active,.fila .abre:active{background:var(--well)}
 .vista-sw button[aria-pressed="true"]{background:var(--seg-on);color:var(--seg-tx);font-weight:600}
 .look{display:grid;grid-template-columns:136px minmax(0,1fr);gap:12px;align-items:start}
 .look>*{min-width:0}
-.fig{display:flex;flex-direction:column;align-items:center;width:124px;position:relative}
-.fig .lentes{width:54px;height:22px;margin-bottom:5px}
-.fig .lentes.vacia{opacity:.32}
-.f-top{width:116px;height:98px;border-radius:28px 28px 6px 6px;display:flex;overflow:hidden;box-shadow:inset 0 0 0 1px var(--swline);position:relative}
-.f-top.vacia{box-shadow:none;border:1.5px dashed var(--line2);background:var(--surface)}
-.f-top .ly{width:26%;position:relative}
-.f-top .izq{box-shadow:inset -1px 0 0 var(--pliegue)}
-.f-top .der{box-shadow:inset 1px 0 0 var(--pliegue)}
-.f-top .tp{flex:1}
-.f-top .cuello{position:absolute;left:50%;top:-1px;width:32px;height:11px;margin-left:-16px;border-radius:0 0 16px 16px;background:var(--stage);box-shadow:inset 0 -1px 0 var(--swline)}
-.f-top .w{position:absolute;right:8px;bottom:10px;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 2px var(--pliegue)}
-.f-belt{width:108px;height:9px;box-shadow:inset 0 0 0 1px var(--swline);position:relative}
-.f-belt.vacia{box-shadow:none;border:1px dashed var(--line2);background:transparent}
-.f-belt b{position:absolute;left:50%;top:-1px;width:13px;height:11px;margin-left:-6.5px;border-radius:2px;box-shadow:0 0 0 1px var(--pliegue)}
-.f-pant{width:108px;height:112px;display:flex;gap:8px}
-.f-pant i{flex:1;border-radius:0 0 4px 4px;box-shadow:inset 0 0 0 1px var(--swline)}
-.f-pant.vacia i{box-shadow:none;border:1.5px dashed var(--line2);border-top:0;background:var(--surface)}
-.f-sock{width:108px;height:7px;display:flex;justify-content:space-around;padding:0 8px}
-.f-sock i{width:34px;box-shadow:inset 0 1px 0 var(--pliegue),inset 0 0 0 1px var(--swline)}
-.f-shoe{width:116px;display:flex;justify-content:space-between;position:relative}
-.f-shoe i{width:50px;height:16px;border-radius:8px 13px 4px 4px;box-shadow:inset 0 0 0 1px var(--swline)}
-.f-shoe i:first-child{border-radius:13px 8px 4px 4px}
-.f-shoe.vacia i{box-shadow:none;border:1.5px dashed var(--line2);background:var(--surface)}
+.fig{--u:.775px;flex:none;position:relative;width:calc(var(--u)*160);height:calc(var(--u)*345)}
+.fig>*,.fig>.dib{position:absolute;left:0}
+.fig .lentes{left:calc(var(--u)*50)}
+.fig .f-top{top:calc(var(--u)*26);z-index:1}
+.fig .f-pant{top:calc(var(--u)*146);z-index:2}
+.fig .f-belt{top:calc(var(--u)*147);left:calc(var(--u)*35);z-index:3}
+.fig .f-capa{top:calc(var(--u)*26);z-index:4}
+.fig .f-reloj{top:calc(var(--u)*140);left:calc(var(--u)*138);z-index:5}
+.fig .f-sock{top:calc(var(--u)*293);left:calc(var(--u)*36);width:calc(var(--u)*88);height:calc(var(--u)*22);display:flex;justify-content:space-between}
+.fig .f-sock i{width:calc(var(--u)*20)}
+.fig .f-shoe{top:calc(var(--u)*302);z-index:3}
 .lec+.lec{margin-top:10px}
 .lec .nm{margin-top:2px}
 
@@ -287,16 +275,18 @@ button.fila:active,.fila .abre:active{background:var(--well)}
 .pzc-lock[aria-pressed="true"]{color:var(--acc);opacity:1;background:var(--acc-w)}
 .sw40.chico{width:28px;height:28px;border-radius:5px}
 .sw40.chico svg{width:15px;height:15px}
-.lec-linea{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line-in)}
+.lec-linea{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;align-items:center;gap:6px 10px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line-in)}
+.lec-linea::-webkit-scrollbar{display:none}
+.lec-linea>*{flex:none}
 .lec-linea .chip{min-height:28px}
 .chip.accion-capa{border-color:var(--acc);color:var(--acc);font-weight:500;background:var(--acc-w)}
 .duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .duo figure{display:flex;flex-direction:column;align-items:center;gap:6px}
 .duo .escena{width:100%;padding:8px 0 6px}
-.duo .fig{transform:scale(.88);transform-origin:top center;margin-bottom:-30px}
+.duo .fig{--u:.68px}
 .duo figcaption{font-size:var(--f5);color:var(--ink3)}
-@media (max-width:380px){.look{grid-template-columns:122px minmax(0,1fr);gap:10px}.look .escena .fig{transform:scale(.9);transform-origin:top center;margin-bottom:-26px}}
-@media (max-width:340px){.look{grid-template-columns:96px minmax(0,1fr);gap:8px}.look .escena .fig{transform:scale(.7);margin-bottom:-82px}}
+@media (max-width:380px){.look{grid-template-columns:122px minmax(0,1fr);gap:10px}.look .escena .fig{--u:.69px}}
+@media (max-width:340px){.look{grid-template-columns:96px minmax(0,1fr);gap:8px}.look .escena .fig{--u:.53px}}
 
 /* Tarjeta del outfit */
 .outfit-card{margin-top:10px;padding:12px 14px}
@@ -323,46 +313,79 @@ button.fila:active,.fila .abre:active{background:var(--well)}
 .prev-tira .paleta-mini{display:flex;gap:3px}
 .prev-tira .paleta-mini i{width:20px;height:20px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--swline)}
 
-/* Armar: mesa de combinación visual siempre a la vista */
-.mesa{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);margin:8px -16px 0;padding:6px 16px 10px;border-bottom:1px solid var(--line)}
-.mesa-card{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
-.mesa-esc{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;height:152px;padding:6px 2px 0;border-radius:6px;background:var(--stage);overflow:hidden}
-.mesa-esc.con-sw{height:168px}
-.mesa-esc .vista-sw{max-width:80px;margin-bottom:4px;border-radius:4px}
-.mesa-esc .vista-sw button{min-height:20px;font-size:10px;padding:0 2px}
-.mesa-esc .fig{transform:scale(.5);transform-origin:top center;margin-bottom:-135px}
-.mesa-der{display:flex;flex-direction:column;gap:6px;min-width:0}
-.mesa-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px}
-.mesa-top .etq{font-variant-numeric:tabular-nums;color:var(--ink2);font-weight:600}
-.mesa-badges{display:flex;flex-wrap:wrap;gap:4px}
-.mesa-badges .chip{min-height:22px;font-size:11.5px;padding:0 6px}
-.mesa-badges .badge{font-size:11.5px}
-.slots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px}
-.slot{display:flex;align-items:center;gap:5px;min-height:36px;padding:3px 5px;border-radius:6px;border:1px solid var(--line);background:var(--bg);text-align:left;min-width:0}
-.slot .dot{flex:none;width:18px;height:18px;border-radius:4px}
-.slot .stx{flex:1;min-width:0;line-height:1.12}
-.slot .stx small{display:block;font-size:10px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.slot .stx b{display:block;font-size:12px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.slot.vacio .stx b{color:var(--ink3);font-weight:400}
-.slot.ahora{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
-.slot.ahora .stx small{color:var(--ink);font-weight:600}
-.slot.auto .stx small::after{content:" · auto";color:var(--ink3);font-weight:400}
-@media (max-width:350px){.mesa-card{grid-template-columns:72px minmax(0,1fr);gap:8px}.mesa-esc{height:136px}.mesa-esc .fig{transform:scale(.44);margin-bottom:-150px}}
+/* Prendas dibujadas: la silueta recorta el color real. --u es el tamaño de una unidad del dibujo (el cuerpo mide 160). */
+.dib{display:block;position:relative;flex:none}
+.dib>.tela{position:absolute;inset:0;overflow:hidden;-webkit-mask:var(--m) center/100% 100% no-repeat;mask:var(--m) center/100% 100% no-repeat}
+.dib>.tela>i{position:absolute;top:0;right:0;bottom:0;width:50%}
+.dib>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke:var(--swline);stroke-width:1.3;stroke-linejoin:round;stroke-linecap:round}
+.dib.hueca>svg{stroke:var(--line2);stroke-width:2;stroke-dasharray:6 5}
+.dib.hueca>svg .det{display:none}
 
-.dot{width:24px;height:24px;border-radius:4px;border:1px dashed var(--line2);position:relative;overflow:hidden}
-.dot.lleno{border:0;box-shadow:inset 0 0 0 1px var(--swline)}
-.dot.salto{opacity:.4;border-style:solid}
-.cab-cat{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:12px}
-.cab-cat .h2{font-size:16.5px}
-.grid{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px;margin-top:8px}
-.opt{display:block;width:100%;height:100%;text-align:left;border-radius:8px;background:var(--surface);border:1px solid var(--line);padding:6px 6px 9px}
-.swg{display:flex;align-items:center;justify-content:center;height:68px;border-radius:5px;box-shadow:inset 0 0 0 1px var(--swline);position:relative;overflow:hidden}
-.swg .hex{position:absolute;left:8px;bottom:6px;z-index:1;font-size:12px;font-weight:600}
-.opt .nm{margin:7px 3px 0;font-size:14px;line-height:1.25}
-.opt .sub{margin:2px 3px 0;font-size:12px}
-.opt.sel{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:var(--acc-w)}
-.opt.sel .sub{color:var(--ink);font-weight:600}
-.opt.off{opacity:.45;cursor:not-allowed}
+/* Armar: un probador que cabe completo en la pantalla. Cada prenda se cambia deslizándola sobre el cuerpo. */
+body.armar .wrap{display:flex;flex-direction:column;height:calc(100dvh - env(safe-area-inset-top,0px));min-height:500px;padding-bottom:calc(var(--tabs) + env(safe-area-inset-bottom,0px) + 72px)}
+.arm-info{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:2px}
+.arm-info .chip{padding:0 9px;flex:0 1 auto;min-width:0;overflow:hidden}
+.arm-info .badge{flex:none}
+.arm-info .link{margin-left:auto;font-size:13px;min-height:44px}
+.arm-info .badge{position:relative}
+.arm-info .badge::after{content:"";position:absolute;inset:-13px -4px}
+.arm-esc{flex:1;min-height:0;position:relative;display:flex;justify-content:center;align-items:center;margin:0 -16px;background:var(--stage);border-block:1px solid var(--line-in);overflow:hidden}
+.arm-esc .vista-sw{position:absolute;left:12px;top:10px;z-index:5;width:132px;max-width:none;margin:0}
+.arm-esc .vista-sw button{min-height:30px;font-size:12px}
+.arm-cuerpo{position:relative;isolation:isolate;width:100%}
+.arm-lentes{display:flex;justify-content:center;height:calc(var(--u)*26)}
+.riel{position:relative}
+.riel-v{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;padding:0 calc(50% - var(--w)/2)}
+.riel-v::-webkit-scrollbar{display:none}
+.riel-v>button{flex:none;width:var(--w);display:flex;justify-content:center;scroll-snap-align:center;outline-offset:-3px}
+.riel-v>button>.dib{will-change:transform}
+.riel.r-arriba{--w:calc(var(--u)*150)}
+.riel.r-pantalon{--w:calc(var(--u)*118);margin-top:calc(var(--u)*-6)}
+.riel.r-zapatos{--w:calc(var(--u)*118);margin-top:calc(var(--u)*-2);padding-bottom:38px}
+.arm-capa,.arm-cinto,.arm-reloj{position:absolute;left:50%;pointer-events:none}
+.arm-capa{top:calc(var(--u)*26);z-index:3;transform:translateX(-50%)}
+.arm-cinto{top:calc(var(--u)*147);z-index:3;transform:translateX(-50%)}
+.arm-reloj{top:calc(var(--u)*140);z-index:3;margin-left:calc(var(--u)*58)}
+.riel-pie{position:absolute;left:0;right:0;z-index:4;display:flex;justify-content:center;pointer-events:none}
+.r-arriba .riel-pie{bottom:calc(var(--u)*24)}
+.r-pantalon .riel-pie{bottom:calc(var(--u)*26)}
+.r-zapatos .riel-pie{bottom:4px}
+.candado-p{pointer-events:auto;position:relative;display:inline-flex;align-items:center;gap:6px;max-width:min(58%,220px);height:30px;padding:0 10px 0 12px;border-radius:15px;background:var(--surface);border:1px solid var(--line2);font-size:13px;font-weight:600;color:var(--ink)}
+.candado-p::after{content:"";position:absolute;inset:-7px}
+.candado-p span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.candado-p svg{flex:none;width:14px;height:14px;color:var(--ink3)}
+.candado-p[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+.candado-p[aria-pressed="true"] svg{color:inherit}
+.paso{position:absolute;z-index:4;top:50%;width:44px;height:44px;margin-top:-22px;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.paso svg{width:28px;height:28px;padding:6px;border-radius:50%;background:var(--surface);border:1px solid var(--line2)}
+.paso.izq{left:4px}.paso.der{right:4px}.paso.der svg{transform:scaleX(-1)}
+.r-zapatos .paso{top:calc(var(--u)*17)}
+.arm-celdas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 -16px}
+.celda{display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 10px;min-width:0;text-align:left}
+.celda+.celda{border-left:1px solid var(--line)}
+.celda .tx{min-width:0;flex:1}
+.celda .etq{display:flex;align-items:center;gap:3px;font-size:11.5px}
+.celda .etq svg{width:11px;height:11px;color:var(--acc)}
+.celda .nm{font-size:13px;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.celda:active{background:var(--well)}
+
+/* Hoja de una prenda: todas las opciones a la vista, en cuadrícula */
+.ops{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+.op{display:flex;flex-direction:column;align-items:center;width:100%;height:100%;padding:10px 6px 8px;text-align:center;border-radius:8px;background:var(--surface);border:1px solid var(--line)}
+.op .dibujo{display:flex;align-items:center;justify-content:center;height:62px;--u:.45px}
+.op .nm{margin-top:6px;font-size:13px;line-height:1.22}
+.op .sub{font-size:12px;line-height:1.25}
+.op[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:var(--acc-w)}
+.op[aria-pressed="true"] .nm{font-weight:600}
+.op.no{opacity:.5}
+
+/* Hoy: otras opciones completas para comparar de un vistazo */
+.otras{margin-top:10px}
+.otras .fila-otras{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:6px}
+.otra{display:flex;justify-content:center;padding:6px 0;border-radius:8px;background:var(--stage);border:1px solid var(--line-in)}
+.otra .fig{--u:.225px}
+.look .escena .vista-sw+.fig{--u:.69px}
+.otra:active{transform:scale(.96)}
 
 /* Favoritos */
 .favs{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
@@ -370,8 +393,8 @@ button.fila:active,.fila .abre:active{background:var(--well)}
 .fav .abre-fav{display:grid;grid-template-columns:108px 1fr;gap:12px;width:100%;padding:12px;text-align:left;align-items:start}
 .fav .abre-fav:active{background:var(--well)}
 .fav .lam{height:156px;padding:10px 0 8px;display:flex;flex-direction:row;justify-content:center;align-items:flex-start;overflow:hidden;gap:0}
-.fav .lam .fig{flex:none;transform:scale(.46);transform-origin:top center;margin:0 -34px}
-.fav .lam.dos .fig{transform:scale(.37);margin:0 -40px}
+.fav .lam .fig{--u:.39px}
+.fav .lam.dos .fig{--u:.32px}
 .fav .info{min-width:0;padding-top:2px}
 .fav .info>span{display:block}
 .fav .info>.paleta-mini{display:flex}
@@ -475,7 +498,7 @@ details.mas[open]>summary .flecha{transform:rotate(90deg)}
 /* Barra de acciones (encima de las pestañas) */
 .ctx{position:fixed;left:0;right:0;bottom:calc(var(--tabs) + env(safe-area-inset-bottom,0px));z-index:6;background:var(--surface);border-top:1px solid var(--line);padding:7px 16px}
 .ctx .in{max-width:560px;margin:0 auto;display:flex;align-items:center;gap:8px;min-height:48px}
-.ctx .btn{flex:1;padding:0 10px;white-space:nowrap;min-height:44px}
+.ctx .btn{flex:1 1 0;min-width:0;padding:0 6px;font-size:15px;white-space:nowrap;min-height:44px}
 .ctx .pista{flex:1;font-size:var(--f4);color:var(--ink2);text-align:center;font-variant-numeric:tabular-nums}
 .cuadro{flex:none;min-width:44px;min-height:44px;padding:0 12px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line2);font-size:14px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .cuadro svg{width:20px;height:20px}
@@ -551,20 +574,19 @@ button.chip{min-height:32px;border-color:var(--line2)}
 
 /* Con ratón: las cosas que se pueden tocar responden al pasar el cursor */
 @media (hover:hover){
-  button.fila:not([disabled]):hover,.fila .abre:hover,.fav .abre-fav:hover,.cuadro:hover,.cerrar:hover,.estado:hover,.ajustes:hover,.btn-capa:hover,.atras:hover,.buscar .limpiar:hover,.filtro-chip:hover,button.chip:hover,.pzc:hover,.pzc-lock:hover,.slot:not(.ahora):hover,.tira-paleta:hover{background:var(--well)}
+  button.fila:not([disabled]):hover,.fila .abre:hover,.fav .abre-fav:hover,.cuadro:hover,.cerrar:hover,.estado:hover,.ajustes:hover,.btn-capa:hover,.atras:hover,.buscar .limpiar:hover,.filtro-chip:hover,button.chip:hover,.pzc:hover,.pzc-lock:hover,.tira-paleta:hover{background:var(--well)}
   .link:hover{text-decoration-color:currentColor}
   .btn:hover{filter:brightness(.94)}
   .btn.sec:hover{background:var(--well);filter:none}
   .tabs button:hover,.seg button:not([aria-pressed="true"]):hover,.vista-sw button:not([aria-pressed="true"]):hover{color:var(--ink)}
   .pill:not([aria-pressed="true"]):hover{border-color:var(--ink3);color:var(--ink)}
-  .opt:not(.off):not(.sel):hover{border-color:var(--line2)}
+  .op:not([disabled]):hover,.otra:hover{border-color:var(--ink3)}
   .pal:hover,.familias button:hover{color:var(--ink);border-color:var(--line2)}
 }
 
 /* Pantalla mediana: más ancho y la hoja como ventana centrada */
 @media (min-width:700px){
   .favs{grid-template-columns:1fr 1fr}
-  .slots{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media (min-width:900px){
   :root{--f1:26px;--f2:19px}
@@ -574,7 +596,6 @@ button.chip{min-height:32px;border-color:var(--line2)}
   .rotulo{margin-top:18px}
   .outfit-card{margin-top:14px;padding:16px}
   .outfit-card .lista.plana{margin:16px -16px -16px}
-  .swg{height:84px}
   .hoja{max-width:640px;inset:0;margin:auto;height:fit-content;max-height:86vh;max-height:86dvh;border-radius:12px;border:1px solid var(--line)}
   .hoja .pie{padding-bottom:12px}
   .asa{display:none}
@@ -582,7 +603,7 @@ button.chip{min-height:32px;border-color:var(--line2)}
   .fila select{max-width:320px}
   .pills{margin:8px 0 0;padding:0;flex-wrap:wrap}
   .familias{margin-left:0;margin-right:0;padding-left:0;padding-right:0;flex-wrap:wrap}
-  .duo .fig{transform:none;margin-bottom:0}
+  .duo .fig{--u:.775px}
 }
 
 /* Computadora: menú a la izquierda, contenido amplio y el outfit en dos columnas */
@@ -605,10 +626,11 @@ button.chip{min-height:32px;border-color:var(--line2)}
   .toast{left:calc(var(--lado) + 16px);bottom:24px}
   body.con-ctx .toast{bottom:96px}
   .favs{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
-  .grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
   #pantalla .outfit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;align-items:start}
   #pantalla .outfit .lista.plana{margin:0;border:1px solid var(--line);border-radius:8px}
-  .mesa{top:0;margin:8px -40px 0;padding:10px 40px 12px}
+  body.armar .wrap{padding-bottom:96px}
+  .arm-esc,.arm-celdas{margin:0;border-inline:1px solid var(--line-in)}
+  .arm-celdas{border-bottom:1px solid var(--line-in)}
 }
 
 /* Primera vez */
@@ -1349,12 +1371,9 @@ function contarEstilos(lista, m){ const n = {}; lista.forEach(o => { const e = e
    ============================================================ */
 let tab = 'hoy';
 let modo = 'normal';        // 'normal' | 'trabajo'
-let sel = {};               // {categoria: id}
-let autoSel = {};           // categorías auto-completadas por tener 1 sola opción compatible
-let orden = [];             // orden en que se eligieron (para revalidar)
-let sinCambio = false;      // decidió no usar playera de cambio
-let vista = null;           // categoría abierta o 'final'
-let historial = [];
+/* Armar siempre tiene un outfit completo. fijas: lo que no se mueve solo; hist: para regresar;
+   base: el outfit que había al empezar a deslizar un riel, para que ir y volver no pierda lo demás. */
+let arm = { o: null, fijas: [], hist: [], base: null };
 let az = { modo: 'normal', playera: '', cambio: true, capa: 'Indistinto', actual: null, recientes: [], total: 0, nota: '', listo: false, fijas: [] };
 let azVista = 'trabajo';    // en Hoy (modo Trabajo con cambio): 'trabajo' | 'cambio'
 let armarVista = 'trabajo'; // en Armar (modo Trabajo con cambio): 'trabajo' | 'cambio'
@@ -1362,7 +1381,6 @@ let opCatHoy = '';          // categoría abierta en Opciones de hoy → Partir 
 let invVista = 'tengo', invBuscar = '', invFamilia = '';
 let favFiltro = 'todos', favOrden = 'recientes';
 let perfSel = null;         // color tocado en la paleta de Perfil
-let verOff = false;         // en Armar: mostrar también las opciones que no combinan
 /* Estilo de combinación elegido en Hoy y en Armar ('' = cualquiera). Se recuerda solo en este teléfono. */
 const K_ESTILO = 'micloset.estilos';
 let estiloHoy = '', estiloArmar = '';
@@ -1377,172 +1395,103 @@ function cats(){
   if (modo === 'normal') return base.filter(c => c.key !== 'trabajo');
   return base.map(c => c.key === 'superior' ? Object.assign({}, c, { label: 'Cambio', q: '¿A qué playera te cambias después?', n: ['playera de cambio', 'playeras de cambio'], opcional: true }) : c);
 }
-const selManual = () => { const s = {}; for (const k in sel) if (sel[k] != null && !autoSel[k]) s[k] = sel[k]; return s; };
-const conjuntoBase = s => modo === 'normal' ? PERSONAL : (s.superior ? COMBINADOS : TRABAJO);
-const conjunto = s => porEstilo(conjuntoBase(s), modo, estiloArmar);
-const conjuntoTodo = s => modo === 'normal' ? TODOS.personal : (s.superior ? TODOS.combinados : TODOS.trabajo);
-const coincide = (o, s) => { for (const k in s) if (s[k] != null && o[k] !== s[k]) return false; return true; };
-const filtrar = s => conjunto(s).filter(o => coincide(o, s));
-const total = () => filtrar(sel).length;
-const completo = () => cats().every(c => c.opcional || sel[c.key]);
 const sinOutfits = () => !(modo === 'normal' ? PERSONAL : TRABAJO).length;
-const primeraObligatoria = () => { const c = cats().find(c => !sel[c.key] && !c.opcional); return c ? c.key : 'final'; };
 const nOut = n => plural(n, 'outfit posible', 'outfits posibles');
-const outfitDeSel = () => { const o = {}; CAMPOS.forEach(k => { o[k] = sel[k] || null; }); return o; };
 const subir = () => window.scrollTo(0, 0);
 const etiquetaDe = (m, k) => k === 'trabajo' ? 'Playera de trabajo' : k === 'superior' && m === 'trabajo' ? 'Playera de cambio' : CAT[k] ? CAT[k].nombre : k;
 const NOM_CAMPO = { trabajo: 'playera de trabajo', superior: 'arriba', pantalon: 'pantalón', zapatos: 'zapatos', cinturon: 'cinturón', capa: 'capa', accesorios: 'accesorios' };
 const nomCampo = (m, k) => k === 'superior' && m === 'trabajo' ? 'playera de cambio' : NOM_CAMPO[k] || k;
 
-/* Auto-completa cinturón, accesorios (y playera de trabajo si solo tienes una) cuando todas las combinaciones restantes usan la misma pieza */
-function limpiarAuto(){
-  Object.keys(autoSel).forEach(k => { delete sel[k]; orden = orden.filter(x => x !== k); });
-  autoSel = {};
-}
-function autoCompletarUnicas(){
-  if (!Object.keys(sel).length) return;
-  let pool = filtrar(sel);
-  if (!pool.length) return;
-  ['trabajo', 'cinturon', 'accesorios'].forEach(k => {
-    if (modo === 'normal' && k === 'trabajo') return;
-    if (sel[k]) return;
-    const vals = new Set(pool.map(o => o[k]).filter(Boolean));
-    if (vals.size === 1) {
-      const unico = [...vals][0];
-      sel[k] = unico; orden = orden.filter(x => x !== k); orden.push(k); autoSel[k] = true;
-      pool = filtrar(sel);
-    }
+/* ---------- Armar: siempre un outfit real del motor ---------- */
+const PESO_PARECIDO = { trabajo: 4, superior: 4, pantalon: 4, zapatos: 3, capa: 2, cinturon: .5, accesorios: .5 };
+const caraDe = m => m === 'trabajo' ? 'trabajo' : 'superior';
+/* Riel de arriba: en Trabajo muestra la playera de trabajo o la de después, según el momento elegido */
+const claveArriba = () => modo === 'trabajo' && armarVista === 'trabajo' ? 'trabajo' : 'superior';
+/* De una lista, el outfit que más conserva de «ref». En empate, el más cercano a tu contraste. */
+function masParecido(lista, ref){
+  let mejor = null, pts = -1;
+  lista.forEach(x => {
+    let n = 0; CAMPOS.forEach(k => { if (ref[k] && x[k] === ref[k]) n += PESO_PARECIDO[k]; });
+    if (!ref.superior && modo === 'trabajo' && !x.superior) n += 4;
+    if (n < pts) return;
+    const c = contraste(x, caraDe(modo)); if (c) n += (3 - c.dist) * .05;
+    if (n > pts) { pts = n; mejor = x; }
   });
+  return mejor;
 }
-
-function opciones(k){
-  /* Las piezas auto-completadas (como cinturón por zapato) no bloquean probar otros zapatos o pantalones */
-  const otras = {}; for (const fk in sel) if (fk !== k && !autoSel[fk]) otras[fk] = sel[fk];
-  const hayOtras = Object.keys(otras).length > 0;
-  const esCambio = modo === 'trabajo' && k === 'superior';
-  const libre = (esCambio ? COMBINADOS : conjuntoBase(otras)).filter(o => coincide(o, otras));
-  const pool = porEstilo(libre, modo, estiloArmar);
-  const libreTodo = esCambio ? COMBINADOS : (modo === 'normal' ? PERSONAL : (otras.superior ? COMBINADOS.concat(TRABAJO) : TRABAJO));
-  const poolModo = porEstilo(libreTodo, modo, estiloArmar);
-  const poolTodo = (esCambio ? TODOS.combinados : conjuntoTodo(otras)).filter(o => coincide(o, otras));
-  const todoAbs = esCambio ? TODOS.combinados : (modo === 'normal' ? TODOS.personal : TODOS.combinados.concat(TODOS.trabajo));
-  const cuenta = {}, cuentaTodo = {}, cuentaLibre = {}, cuentaAbs = {};
-  pool.forEach(o => { cuenta[o[k]] = 1; }); poolTodo.forEach(o => { cuentaTodo[o[k]] = 1; }); libre.forEach(o => { cuentaLibre[o[k]] = 1; }); todoAbs.forEach(o => { cuentaAbs[o[k]] = 1; });
-  const mejorPivote = id => {
-    if (!hayOtras) return null;
-    const cands = poolModo.filter(o => o[k] === id);
-    if (!cands.length) return null;
-    const llaves = Object.keys(otras);
-    let mejor = cands[0], mejorPts = -1;
-    cands.forEach(o => {
-      let pts = 0;
-      llaves.forEach(fk => { if ((o[fk] || null) === otras[fk]) pts += 10 + Math.max(0, orden.indexOf(fk)); });
-      if (o.capa === SIN_CAPA) pts += 0.5;
-      if (pts > mejorPts) { mejorPts = pts; mejor = o; }
-    });
-    const dif = llaves.filter(fk => (mejor[fk] || null) !== otras[fk]);
-    return { x: mejor, quita: dif, texto: (completo() ? 'Cambia ' : 'Quita ') + dif.map(f => nomCampo(modo, f)).join(', ') };
-  };
-  const motivo = c => !laTengo(k, c.id) ? (c.tengo ? 'En pausa' : 'No la tienes') : !cuentaAbs[c.id] ? 'No combina' : libreTodo.some(o => o[k] === c.id) ? 'Es de otro estilo' : 'Falta con qué usarla';
-  const lista = FUENTE[k].map(c => {
-    if (cuenta[c.id]) return { c, ok: true, directo: true, pivot: null, motivo: '' };
-    const piv = mejorPivote(c.id);
-    if (piv) return { c, ok: true, directo: false, pivot: piv, motivo: '' };
-    return { c, ok: false, directo: false, pivot: null, motivo: motivo(c) };
-  });
-  const prio = k === 'superior' ? (a, b) => ((Number(b.c.nivel) || 0) - (Number(a.c.nivel) || 0)) || (a.c.ord - b.c.ord) : (a, b) => a.c.ord - b.c.ord;
-  lista.sort((a, b) => (b.ok - a.ok) || ((b.directo ? 1 : 0) - (a.directo ? 1 : 0)) || prio(a, b));
-  return { lista, disponibles: lista.filter(x => x.directo).length, hayOtras };
+const respeta = (x, fijas, o, menos) => fijas.every(f => f === menos || igual(x, o, f));
+/* Outfits entre los que se mueve una parte, sin tocar lo fijado */
+function poolRiel(k, ref){
+  const l = modo === 'normal' ? PERSONAL : k === 'superior' ? COMBINADOS.concat(TRABAJO) : ref.superior ? COMBINADOS.concat(TRABAJO) : TRABAJO;
+  return porEstilo(l.filter(x => respeta(x, arm.fijas, ref, k)), modo, estiloArmar);
 }
-function siguiente(desde){
-  const cs = cats(), i0 = cs.findIndex(c => c.key === desde);
-  for (let s = 1; s <= cs.length; s++){
-    const c = cs[(i0 + s + cs.length) % cs.length];
-    if (!sel[c.key] && !c.opcional) return c.key;
-  }
-  for (let s = 1; s <= cs.length; s++){
-    const c = cs[(i0 + s + cs.length) % cs.length];
-    if (!sel[c.key] && !(c.opcional && sinCambio) && opciones(c.key).disponibles > 0) return c.key;
-  }
-  return null;
+/* Las prendas de una parte que sí llevan a un outfit. En «Después» la primera es ir sin playera de cambio (null). */
+function opcionesRiel(k, ref){
+  const hayId = new Set(poolRiel(k, ref).map(x => x[k] || null)), ids = FUENTE[k].filter(p => hayId.has(p.id));
+  if (k === 'superior') ids.sort((a, b) => ((Number(b.nivel) || 0) - (Number(a.nivel) || 0)) || (a.ord - b.ord));
+  return (modo === 'trabajo' && k === 'superior' && hayId.has(null) ? [null] : []).concat(ids);
 }
-function ir(v, push = true){ if (push && vista && vista !== v) historial.push(vista); vista = v; verOff = false; render(); if (v === 'final') subir(); }
-function elegir(k, id){
-  const teniaManual = !!sel[k] && !autoSel[k], estabaComp = completo();
-  if (sel[k] === id && !autoSel[k]) {
-    limpiarAuto(); delete sel[k]; orden = orden.filter(x => x !== k);
-    autoCompletarUnicas(); render(); return;
+/* Outfit que queda al poner esa prenda: conserva lo más posible del que había */
+const conPrenda = (k, id, ref) => masParecido(poolRiel(k, ref).filter(x => (x[k] || null) === (id || null)), ref);
+/* Deja listo un outfit válido: conserva el actual, busca el más parecido o arranca con el de Hoy */
+function asegurarArmar(){
+  if (sinOutfits()) { arm.o = null; return; }
+  const todo = modo === 'normal' ? PERSONAL : COMBINADOS.concat(TRABAJO);
+  if (estiloArmar && !porEstilo(todo, modo, estiloArmar).length) { estiloArmar = ''; guardarEstilos(); }
+  const lista = porEstilo(todo, modo, estiloArmar);
+  if (arm.o) {
+    const c = clave(arm.o), igualito = lista.find(x => clave(x) === c); if (igualito) { arm.o = igualito; return; }
+    const libres = arm.fijas.length ? lista.filter(x => respeta(x, arm.fijas, arm.o)) : lista;
+    if (!libres.length) arm.fijas = [];
+    arm.o = masParecido(libres.length ? libres : lista, arm.o); arm.base = null; return;
   }
-  const op = opciones(k).lista.find(x => x.c.id === id);
-  if (op && op.pivot) {
-    if (estabaComp && op.pivot.x) {
-      sel = {}; autoSel = {}; orden = [];
-      ponerEnSel(op.pivot.x, true);
-      delete autoSel[k];
-      if (modo === 'trabajo' && !sel.superior) sinCambio = true;
-      if (k === 'superior' && modo === 'trabajo') armarVista = 'cambio';
-      if (k === 'trabajo') armarVista = 'trabajo';
-      render(); return;
-    }
-    limpiarAuto();
-    op.pivot.quita.forEach(fk => { delete sel[fk]; orden = orden.filter(x => x !== fk); });
-  } else {
-    limpiarAuto();
-  }
-  sel[k] = id; delete autoSel[k]; orden = orden.filter(x => x !== k); orden.push(k);
-  if (k === 'superior') { sinCambio = false; if (modo === 'trabajo') armarVista = 'cambio'; }
-  if (k === 'trabajo') armarVista = 'trabajo';
-  autoCompletarUnicas();
-  /* Si estabas llenando huecos nuevos, avanza a la siguiente parte pendiente; si ya tenías una prenda ahí, te deja en la misma categoría para comparar en el maniquí */
-  if (!teniaManual) {
-    const nx = siguiente(k);
-    if (nx) { ir(nx); return; }
-  }
-  render();
+  arm.fijas = []; arm.base = null;
+  const deHoy = az.modo === modo && az.actual && lista.find(x => clave(x) === clave(az.actual));
+  arm.o = deHoy || sortearArmar();
 }
-/* Conserva lo elegido que siga siendo compatible, en el orden en que se eligió.
-   Se usa al cambiar de modo, al actualizar datos y al cambiar el inventario. */
-function revalidar(){
-  const nuevo = {}, nuevoAuto = {}, validas = cats().map(c => c.key);
-  for (const k of orden){
-    if (autoSel[k]) continue;
-    if (sel[k] == null || validas.indexOf(k) < 0 || !IDX[k][sel[k]]) continue;
-    nuevo[k] = sel[k]; if (!filtrar(nuevo).length) delete nuevo[k];
-  }
-  sel = nuevo; autoSel = nuevoAuto; orden = orden.filter(k => sel[k] != null); historial = [];
-  autoCompletarUnicas();
-  if (!sel.superior && modo === 'normal') sinCambio = false;
-  if (!vista || (vista === 'final' && !completo()) || (vista !== 'final' && validas.indexOf(vista) < 0)) {
-    const c = cats().find(c => !sel[c.key] && !(c.opcional && sinCambio));
-    vista = c ? c.key : (validas[0] || 'final');
-  }
+function sortearArmar(){
+  let pool = modo === 'normal' ? PERSONAL : si(pref.trabajo_con_cambio) && COMBINADOS.length ? COMBINADOS : TRABAJO;
+  /* Si ya decidiste ir sin cambio (o con él), el sorteo lo respeta */
+  if (modo === 'trabajo' && arm.o) pool = arm.o.superior ? COMBINADOS : TRABAJO;
+  const filtra = l => porEstilo(arm.o ? l.filter(x => respeta(x, arm.fijas, arm.o)) : l, modo, estiloArmar);
+  pool = filtra(pool); if (!pool.length && modo === 'trabajo') pool = filtra(COMBINADOS.concat(TRABAJO));
+  if (!pool.length) return arm.o;
+  pool = alContraste(pool, modo).pool;
+  const vistos = new Set(arm.hist.slice(-8).concat(arm.o || []).map(claveVisual));
+  let frescos = pool.filter(x => !vistos.has(claveVisual(x)));
+  if (!frescos.length && arm.o) frescos = pool.filter(x => claveVisual(x) !== claveVisual(arm.o));
+  return elegirConPeso(frescos.length ? frescos : pool, modo);
 }
+/* Cambia el outfit sin redibujar la pantalla: los rieles que cambian se deslizan solos a su prenda */
+function ponerArmar(o, k, sinHist){
+  if (!o || clave(o) === clave(arm.o)) { colocarRieles(true); return; }
+  const antes = arm.o;
+  if (!sinHist) { arm.hist.push(antes); if (arm.hist.length > 20) arm.hist.shift(); }
+  if (!k) arm.base = null; else if (!arm.base || arm.base.k !== k) arm.base = { k, o: antes };
+  arm.o = o;
+  /* Si se movió algo fijado, los demás rieles tienen otras opciones: se vuelven a dibujar */
+  if (arm.fijas.some(f => !igual(antes, o, f)) || !!antes.superior !== !!o.superior) { render(); return; }
+  pintarArmar(antes); colocarRieles(true);
+}
+function elegirRiel(k, id){
+  const ref = arm.base && arm.base.k === k ? arm.base.o : arm.o;
+  ponerArmar((ref[k] || null) === (id || null) ? ref : conPrenda(k, id, ref), k);
+}
+/* Al llegar datos o cambiar el inventario se olvidan los pasos anteriores; asegurarArmar() revisa el outfit al dibujar */
+function revalidar(){ arm.hist = []; arm.base = null; }
 function cambiarModo(m){
   if (m === modo) return;
-  modo = m; armarVista = 'trabajo'; if (m === 'normal') { delete sel.trabajo; delete autoSel.trabajo; sinCambio = false; }
-  if (estiloArmar && !porEstilo(m === 'normal' ? PERSONAL : TRABAJO.concat(COMBINADOS), m, estiloArmar).length) { estiloArmar = ''; guardarEstilos(); }
-  vista = null; revalidar(); render(); subir();
+  modo = m; armarVista = 'trabajo'; arm.fijas = []; revalidar();
+  if (m === 'trabajo' && arm.o && !arm.o.superior && si(pref.trabajo_con_cambio)) arm.o = null;
+  render(); subir();
 }
-function reiniciar(){ const cs = cats(); sel = {}; autoSel = {}; orden = []; sinCambio = false; historial = []; armarVista = 'trabajo'; vista = cs.length ? cs[0].key : 'final'; render(); subir(); }
-function ponerEnSel(o, conAuto){
-  cats().forEach(c => {
-    const v = o[c.key];
-    if (v && sel[c.key] !== v) {
-      sel[c.key] = v; orden = orden.filter(x => x !== c.key); orden.push(c.key);
-      if (conAuto && (c.key === 'cinturon' || c.key === 'accesorios')) autoSel[c.key] = true;
-    }
-  });
-}
-function abrirEnArmar(m, o, catInicial){
-  modo = m; sel = {}; autoSel = {}; orden = []; armarVista = 'trabajo';
+function abrirEnArmar(m, o){
+  modo = m; armarVista = 'trabajo'; revalidar(); arm.fijas = []; arm.o = Object.assign({}, o);
   if (estiloArmar && estiloDe(o, m) !== estiloArmar) { estiloArmar = ''; guardarEstilos(); }
-  ponerEnSel(o, true);
-  sinCambio = m === 'trabajo' && !o.superior;
-  const cs = cats();
-  vista = catInicial && cs.some(c => c.key === catInicial) ? catInicial : (cs[0] ? cs[0].key : 'final');
-  revalidar();
-  if (catInicial && cs.some(c => c.key === catInicial)) vista = catInicial;
   tab = 'armar'; cerrarHoja(); render(); subir();
+  /* Si el outfit traía algo que ya no está disponible, se dice qué se cambió */
+  const dif = arm.o ? CAMPOS.filter(k => !igual(arm.o, o, k)) : [];
+  if (dif.length) toast('Se ajustó para que combine: ' + dif.map(k => nomCampo(m, k)).join(', '), 4000);
 }
 
 /* Hoy: sorteo con prendas fijables y arranque desde una prenda elegida */
@@ -1556,10 +1505,11 @@ function partirDePrenda(id, destino){
   const k = p.categoria;
   if (destino === 'armar') {
     const m = k === 'trabajo' ? 'trabajo' : (PERSONAL.some(o => o[k] === id) ? 'normal' : (COMBINADOS.concat(TRABAJO).some(o => o[k] === id) ? 'trabajo' : modo));
-    modo = m; sel = {}; autoSel = {}; orden = []; sinCambio = false; historial = []; armarVista = 'trabajo';
-    if (estiloArmar && !porEstilo(m === 'normal' ? PERSONAL : TRABAJO.concat(COMBINADOS), m, estiloArmar).some(o => o[k] === id)) { estiloArmar = ''; guardarEstilos(); }
-    sel[k] = id; orden.push(k); autoCompletarUnicas();
-    const nx = siguiente(k); vista = nx || k;
+    modo = m; armarVista = m === 'trabajo' && k === 'superior' ? 'cambio' : 'trabajo'; revalidar();
+    const todo = (m === 'normal' ? PERSONAL : k !== 'superior' && !si(pref.trabajo_con_cambio) ? TRABAJO : COMBINADOS.concat(TRABAJO)).filter(o => o[k] === id);
+    if (!todo.length) { toast('Aún no sale ningún outfit disponible con esa prenda.'); return false; }
+    if (estiloArmar && !porEstilo(todo, m, estiloArmar).length) { estiloArmar = ''; guardarEstilos(); }
+    arm.o = elegirConPeso(alContraste(porEstilo(todo, m, estiloArmar), m).pool, m); arm.fijas = [k];
     tab = 'armar'; cerrarHoja(); render(); subir();
     return true;
   }
@@ -1634,6 +1584,22 @@ function sortear(){
   az.actual = elegirConPeso(frescos.length ? frescos : pool, m);
   if (!az.fijas.includes('superior')) azVista = 'trabajo';
   recordar(az.actual);
+}
+
+/* Hoy: hasta cuatro outfits más para comparar. Se conservan mientras sigan cumpliendo tus opciones y se rellenan los que falten. */
+function otrasHoy(){
+  if (!az.actual) return [];
+  const fijas = az.fijas.slice(), { pool } = poolHoy(); az.fijas = fijas;
+  const cara = caraDe(az.modo), mini = o => [o[cara], o.pantalon, o.zapatos, o.capa].join('|'); /* lo que se distingue en la miniatura */
+  const porClave = new Map(pool.map(o => [clave(o), o])), vistas = new Set([mini(az.actual)]), arriba = new Set([az.actual[cara]]), pares = new Set([az.actual[cara] + az.actual.pantalon]), out = [];
+  const poner = o => { out.push(o); vistas.add(mini(o)); arriba.add(o[cara]); pares.add(o[cara] + o.pantalon); };
+  (az.otras || []).forEach(o => { const x = porClave.get(clave(o)); if (x && !vistas.has(mini(x))) poner(x); });
+  while (out.length < 4) {
+    const libres = pool.filter(o => !vistas.has(mini(o))); if (!libres.length) break;
+    const a = libres.filter(o => !arriba.has(o[cara])), b = a.length ? a : libres.filter(o => !pares.has(o[cara] + o.pantalon));
+    poner(elegirConPeso(b.length ? b : libres, az.modo));
+  }
+  return (az.otras = out.slice(0, 4));
 }
 
 /* Favoritos */
@@ -1806,6 +1772,30 @@ PATH_CAT.trabajo = PATH_CAT.superior;
 const icoCat = (k, color) => PATH_CAT[k] ? IC(PATH_CAT[k], color) : '';
 /* Tinta del ícono: oscura sobre colores claros, clara sobre colores oscuros */
 const tinta = hex => hexOk(hex) && luz(hex) > 66 ? 'rgba(39,36,34,.55)' : 'rgba(255,255,255,.85)';
+/* Siluetas: [ancho, alto, contorno, costuras]. El mismo dibujo se usa en Hoy, Armar, Favoritos y al cambiar una prenda. */
+const SILUETA = {
+  top: [160, 128, 'M55 5C62 19 98 19 105 5L127 13C139 18 145 27 148 39L158 71L134 79L125 55L126 124Q126 127 122 127H38Q34 127 34 124L35 55L26 79L2 71L12 39C15 27 21 18 33 13Z', 'M51 7C59 25 101 25 109 7M35 55L37 40M125 55L123 40'],
+  capa: [160, 136, 'M53 3L31 11C19 16 13 26 11 40L1 112L22 116L32 66L31 132Q31 135 35 135H60Q63 135 63 131L64 62C63 40 58 20 53 3ZM107 3L129 11C141 16 147 26 149 40L159 112L138 116L128 66L129 132Q129 135 125 135H100Q97 135 97 131L96 62C97 40 102 20 107 3Z', 'M32 66L34 46M128 66L126 46M40 98H54M106 98H120'],
+  pant: [160, 158, 'M37 2H123L127 40L131 156H92L82 52Q80 47 78 52L68 156H29L33 40Z', 'M36 13H124M80 13V46M42 13Q42 26 35 30M118 13Q118 26 125 30'],
+  zapatos: [160, 36, 'M46 3H66Q70 3 70 8V28Q70 33 65 33H24Q14 33 15 25Q17 17 33 14Q43 11 46 3ZM114 3H94Q90 3 90 8V28Q90 33 95 33H136Q146 33 145 25Q143 17 127 14Q117 11 114 3Z', 'M15 28H70M90 28H145M40 12L46 17M120 12L114 17'],
+  cinto: [90, 12, 'M1 1H89V11H1Z', '']
+};
+const DE_CAT = { superior: 'top', trabajo: 'top', capa: 'capa', pantalon: 'pant', zapatos: 'zapatos' };
+(function mascaras(){
+  const st = document.createElement('style');
+  st.textContent = Object.entries(SILUETA).map(([n, [w, h, d]]) => `.dib.d-${n}{width:calc(var(--u)*${w});height:calc(var(--u)*${h});--m:url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${w} ${h}' preserveAspectRatio='none'><path d='${d}'/></svg>`)}")}`).join('\n');
+  document.head.appendChild(st);
+})();
+function dib(n, p, clase, extra){
+  const [w, h, d, det] = SILUETA[n], ok = p && hexOk(p.hex);
+  return `<span class="dib d-${n} ${clase || ''} ${ok ? '' : 'hueca'}">${ok ? `<i class="tela" style="${fill(p)}">${half(p)}</i>` : ''}<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${d}"/><path class="det" d="${det}"/>${extra || ''}</svg></span>`;
+}
+const metalDe = a => a && hexOk(a.hex) ? a.hex : '#999999';
+const dibLentes = a => { const m = metalDe(a), r = a && hexOk(a.hex2) ? a.hex2 : m;
+  return `<svg class="lentes" style="width:calc(var(--u)*60);height:calc(var(--u)*23)" viewBox="0 0 58 22" aria-hidden="true"><circle cx="13" cy="11" r="9" fill="none" stroke="${r}" stroke-width="3"/><circle cx="45" cy="11" r="9" fill="none" stroke="${r}" stroke-width="3"/><path d="M22 10q7-5 14 0" fill="none" stroke="${m}" stroke-width="2.5"/></svg>`; };
+const dibReloj = a => { const m = metalDe(a);
+  return `<svg class="f-reloj" style="width:calc(var(--u)*18);height:calc(var(--u)*30)" viewBox="0 0 18 30" aria-hidden="true"><rect x="5" y="1" width="8" height="28" rx="2" fill="${m}" opacity=".6"/><circle cx="9" cy="15" r="7" fill="${m}" stroke="var(--swline)"/><circle cx="9" cy="15" r="4.6" fill="#fff" opacity=".85"/></svg>`; };
+const dibCinto = (b, a, clase) => dib('cinto', b, clase, `<rect x="38" y="0" width="14" height="12" rx="2" style="fill:${metalDe(a)};stroke:var(--swline)"/>`);
 const EST = '<span class="estrella" aria-label="color estrella">★</span>';
 
 const SECCION = { hoy: 'Hoy', armar: 'Armar', favoritos: 'Favoritos', inventario: 'Inventario', perfil: 'Perfil' };
@@ -1855,7 +1845,7 @@ function render(){
    había antes y solo se mueve lo nuevo: la pestaña a la que entras o las prendas que cambiaron. */
 let tabPintada = '', gesto = '';
 const vestido = {};
-const PARTES = [['accesorios', '.lentes'], ['superior', '.f-top'], ['cinturon', '.f-belt'], ['pantalon', '.f-pant,.f-sock'], ['zapatos', '.f-shoe']];
+const PARTES = [['accesorios', '.lentes,.f-reloj'], ['superior', '.f-top,.f-capa'], ['cinturon', '.f-belt'], ['pantalon', '.f-pant,.f-sock'], ['zapatos', '.f-shoe']];
 function animar(){
   const cont = $('pantalla');
   if (tabPintada !== tab) { tabPintada = tab; cont.classList.remove('entra'); void cont.offsetWidth; cont.classList.add('entra'); }
@@ -1902,7 +1892,8 @@ function pintar(){
   const barra = tab === 'armar' ? ctxArmar() : tab === 'hoy' ? ctxHoy() : '';
   $('ctx').hidden = !barra; $('ctx-in').innerHTML = barra;
   document.body.classList.toggle('con-ctx', !!barra);
-  animar();
+  document.body.classList.toggle('armar', tab === 'armar' && !!$('probador'));
+  ajustarPantalla(); animar();
   pintarSync(); volverA(foco);
   /* Confirmación visual: la prenda que acabas de cambiar se resalta un momento */
   if (marcada) {
@@ -1912,18 +1903,10 @@ function pintar(){
 }
 
 /* ---------- Pieza común: el outfit con su figura y sus prendas ---------- */
-function figura(top, capa, b, pa, z, a, invisibles, parcial){
-  const tieneTop = !!(top && hexOk(top.hex)), tieneB = !!(b && hexOk(b.hex)), tienePa = !!(pa && hexOk(pa.hex)), tieneZ = !!(z && hexOk(z.hex)), tieneA = !!(a && hexOk(a.hex));
-  const bandas = capa && hexOk(capa.hex);
-  const metal = tieneA ? a.hex : (parcial ? 'var(--line2)' : '#999999');
-  const arm = tieneA ? (hexOk(a.hex2) ? a.hex2 : metal) : metal;
-  return `<div class="fig" aria-hidden="true">
-    <svg class="lentes ${parcial && !tieneA ? 'vacia' : ''}" viewBox="0 0 58 22"><circle cx="13" cy="11" r="9" fill="none" stroke="${arm}" stroke-width="3"/><circle cx="45" cy="11" r="9" fill="none" stroke="${arm}" stroke-width="3"/><path d="M22 10q7-5 14 0" fill="none" stroke="${metal}" stroke-width="2.5"/></svg>
-    <div class="f-top ${parcial && !tieneTop && !bandas ? 'vacia' : ''}">${bandas ? `<i class="ly izq tela" style="${fill(capa)}"></i>` : ''}<i class="tp tela" style="${tieneTop ? fill(top) : ''}"></i>${bandas ? `<i class="ly der tela" style="${fill(capa)}"></i>` : ''}<span class="cuello"></span>${tieneA || !parcial ? `<i class="w" style="background:${metal}"></i>` : ''}</div>
-    <div class="f-belt ${parcial && !tieneB ? 'vacia' : ''}" style="${tieneB ? fill(b) : ''}">${tieneB || !parcial ? `<b style="background:${metal}"></b>` : ''}</div>
-    <div class="f-pant ${parcial && !tienePa ? 'vacia' : ''}"><i style="${tienePa ? fill(pa) : ''}"></i><i style="${tienePa ? fill(pa) : ''}"></i></div>
-    <div class="f-sock">${invisibles || (parcial && !tienePa) ? '' : `<i style="${tienePa ? fill(pa) : ''}"></i><i style="${tienePa ? fill(pa) : ''}"></i>`}</div>
-    <div class="f-shoe ${parcial && !tieneZ ? 'vacia' : ''}"><i style="${tieneZ ? fill(z) : ''}"></i><i style="${tieneZ ? fill(z) : ''}"></i></div></div>`;
+function figura(top, capa, b, pa, z, a, invisibles){
+  const calcetin = !invisibles && pa ? `<i style="${fill(pa)}"></i>` : '';
+  return `<div class="fig" aria-hidden="true">${dibLentes(a)}${dib('top', top, 'f-top')}${dib('pant', pa, 'f-pant')}${dibCinto(b, a, 'f-belt')}${capa && hexOk(capa.hex) ? dib('capa', capa, 'f-capa') : ''}${dibReloj(a)}
+    <div class="f-sock">${calcetin}${calcetin}</div>${dib('zapatos', z, 'f-shoe')}</div>`;
 }
 /* Medidor: dónde cae el contraste del outfit (punto) frente al tuyo (marca «Tú») */
 function medidor(c){
@@ -1955,7 +1938,7 @@ function lecturaCorta(m, o, ctx){
   const c = contraste(o, catCara);
   if (c) out.push(`<span class="badge ${c.dist === 0 ? 'ok' : c.dist === 1 ? 'gris' : 'alerta'}">Contraste ${c.nombre.toLowerCase()}</span>`);
   const cara = IDX[catCara] ? IDX[catCara][o[catCara]] : null, n = cara ? Number(cara.nivel) || 0 : 0;
-  if (n) out.push(badgeNivel(n));
+  if (n && n < 4) out.push(badgeNivel(n)); /* aquí solo se avisa lo que hay que cuidar; ★ ya marca los colores estrella */
   if (ctx === 'hoy' && az.capa !== 'Sin capa') {
     const s = sugerenciaCapa(m, o, estiloHoy);
     if (s) out.push(`<button type="button" class="chip accion-capa" data-a="poner-capa" data-ctx="hoy" data-id="${esc(s.capa.id)}">+ ${esc(corto(s.capa.nombre))} · sube contraste</button>`);
@@ -2009,43 +1992,42 @@ function pista(ctx, m, o){
   const s = sugerenciaCapa(m, o, ctx === 'hoy' ? estiloHoy : estiloArmar);
   return s ? `<div class="consejo"><div class="tx">Con la capa <b>${esc(corto(s.capa.nombre).toLowerCase())}</b> el contraste sube a ${s.c.nombre.toLowerCase()}, más cerca del tuyo.<br><button type="button" class="link" data-a="poner-capa" data-ctx="${ctx}" data-id="${esc(s.capa.id)}">Agregar la capa</button></div></div>` : '';
 }
-const contextoOutfit = ctx => ctx === 'hoy' ? { m: az.modo, o: az.actual } : { m: modo, o: outfitDeSel() };
-/* Hoja de una prenda: muestra arriba una tira viva con los colores y contraste del outfit mientras pruebas alternativas */
+const contextoOutfit = ctx => ctx === 'hoy' ? { m: az.modo, o: az.actual } : { m: modo, o: arm.o };
+/* Hoja de una prenda: todas las opciones en cuadrícula. Tocar una la pone y cierra; lo demás se ajusta solo. */
+const dibujoDe = p => DE_CAT[p.categoria] && hexOk(p.hex) ? dib(DE_CAT[p.categoria], p) : muestra(p);
 function hojaPieza(ctx, k){
-  const { m, o } = contextoOutfit(ctx); if (!o || !o[k]) return;
-  const p = IDX[k][o[k]], fijas = ctx === 'hoy' ? fijasHoy(k) : [];
-  const estFiltro = ctx === 'hoy' ? estiloHoy : estiloArmar;
-  const alts = alternativas(m, o, k, fijas, '').slice();
-  if (estFiltro) alts.sort((a, b) => (a.p.id === o[k] ? -1 : b.p.id === o[k] ? 1 : ((estiloDe(b.x, m) === estFiltro) - (estiloDe(a.x, m) === estFiltro))));
-  const fija = ctx === 'hoy' && az.fijas.indexOf(k) >= 0, e1 = estiloDe(o, m);
-  const c1 = contraste(o, m === 'trabajo' ? 'trabajo' : 'superior');
+  const { m, o } = contextoOutfit(ctx), armando = ctx === 'armar'; if (!o || (!o[k] && !armando)) return;
+  const p = o[k] ? IDX[k][o[k]] : null, fijas = armando ? arm.fijas.filter(f => f !== k) : fijasHoy(k);
+  const estFiltro = armando ? estiloArmar : estiloHoy;
+  const alts = armando
+    ? opcionesRiel(k, o).map(q => { const id = q && q.id, x = (o[k] || null) === (id || null) ? o : conPrenda(k, id, o); return { p: q || { id: '', nombre: 'Sin cambio', categoria: k, hex: '' }, x, cambia: CAMPOS.filter(f => f !== k && !igual(x, o, f)) }; })
+    : alternativas(m, o, k, fijas, '').slice();
+  if (!armando && estFiltro) alts.sort((a, b) => (a.p.id === o[k] ? -1 : b.p.id === o[k] ? 1 : ((estiloDe(b.x, m) === estFiltro) - (estiloDe(a.x, m) === estFiltro))));
+  const fija = (armando ? arm.fijas : az.fijas).indexOf(k) >= 0;
   const pausable = ctx === 'hoy' && !p.fija && controla(k) && si(pref.solo_inventario);
-  const tiraColores = `<div class="prev-tira" aria-label="Vista rápida del outfit">
-    <span class="paleta-mini">${coloresDe(m, o).map(h => `<i style="background:${h}"></i>`).join('')}</span>
-    <span class="nota">${esc([ESTILO[e1] ? ESTILO[e1].nombre : '', c1 ? 'Contraste ' + c1.nombre.toLowerCase() : ''].filter(Boolean).join(' · '))}</span></div>`;
+  const van = new Set(alts.map(a => a.p.id)), no_ = FUENTE[k].filter(x => !van.has(x.id) && !x.fija);
+  const motivo = x => !laTengo(k, x.id) ? (x.tengo ? 'En pausa' : 'No la tienes') : fijas.length ? 'No va con lo que fijaste' : armando && estFiltro ? 'Es de otro estilo' : 'No combina';
+  const calcetines = k === 'zapatos' && p ? (R.invisibles[p.id] ? 'Con calcetines invisibles.' : IDX.pantalon[o.pantalon] ? 'Calcetines ' + corto(IDX.pantalon[o.pantalon].nombre).toLowerCase() + ', como el pantalón.' : '') : '';
+  const niv = p ? Number(p.nivel) || 0 : 0;
+  const detalle = p ? [niv ? (niv === 5 ? 'Color estrella.' : niv === 4 ? 'Muy buen color para ti.' : 'Úsalo con moderación.') : '', nomEstampado(p.estampado), p.nota, k === 'accesorios' ? [p.metal, p.armazon].filter(Boolean).join(' · ') : '', calcetines].filter(Boolean).join(' ') : '';
   abrirHoja(etiquetaDe(m, k), `
-    <div class="pz-cab">${muestra(p)}<span class="tx"><span class="nm">${esc(p.nombre)}${estrella(p)}</span><span class="sub">${esc([nomEstampado(p.estampado), p.hex, p.familia].filter(Boolean).join(' · '))}</span></span></div>
-    ${tiraColores}
-    ${p.nota ? `<p class="txt2 mt1">${esc(p.nota)}</p>` : ''}
-    ${k === 'zapatos' ? `<p class="nota mt1">${R.invisibles[p.id] ? 'Con calcetines invisibles.' : IDX.pantalon[o.pantalon] ? 'Calcetines ' + esc(corto(IDX.pantalon[o.pantalon].nombre).toLowerCase()) + ', como el pantalón.' : ''}</p>` : ''}
-    ${ctx === 'hoy' ? `<div class="lista mt2"><div class="fila"><span class="tx"><span class="nm">Fijar esta prenda</span><span class="sub">También puedes tocar el candado directo en Hoy.</span></span>${sw('fijar', fija, `data-k="${k}"`, 'Fijar esta prenda')}</div>
+    <ul class="ops">${alts.map(({ p: x, cambia }) => {
+      const puesta = (o[k] || '') === x.id, mueve = cambia.filter(f => f !== 'cinturon' && f !== 'accesorios');
+      return `<li><button type="button" class="op" data-a="${puesta ? 'cerrar' : 'elegir-alt'}" data-ctx="${ctx}" data-k="${k}" data-id="${esc(x.id)}" aria-pressed="${puesta}">
+        <span class="dibujo">${dibujoDe(x)}</span><span class="nm">${esc(x.nombre)}${estrella(x)}</span><span class="sub">${puesta ? 'Puesta' : mueve.length ? 'Cambia ' + mueve.map(f => nomCampo(m, f)).join(' y ') : ''}</span></button></li>`; }).join('')}</ul>
+    ${alts.length < 2 ? `<p class="txt2 mt2">No hay otra opción que combine con el resto${fijas.length ? ' y con lo que fijaste' : ''}.</p>` : ''}
+    ${fijas.length && no_.length ? `<div class="acciones mt1"><button type="button" class="link" data-a="soltar-fijas-pieza" data-ctx="${ctx}" data-k="${k}">Soltar prendas fijas para ver más opciones</button></div>` : ''}
+    ${detalle ? `<p class="nota mt2">${esc(detalle)}</p>` : ''}
+    ${p ? `<div class="lista mt2"><div class="fila"><span class="tx"><span class="nm">Fijar ${esc(corto(p.nombre).toLowerCase())}</span><span class="sub">Se queda puesta al cambiar lo demás.</span></span>${sw('fijar', fija, `data-ctx="${ctx}" data-k="${k}"`, 'Fijar esta prenda')}</div>
       ${pausable ? `<button type="button" class="fila" data-a="pausar-pieza" data-k="${k}"><span class="tx"><span class="nm">Hoy está en lavandería</span><span class="sub">Queda en pausa y sale otro outfit sin ella.</span></span>${FLECHA}</button>` : ''}</div>` : ''}
-    <h3 class="h3">Cambiar por</h3>
-    ${alts.some(a => a.p.id !== o[k]) ? `<div class="lista">${alts.map(({ p: x, x: otro, cambia }) => {
-        if (x.id === o[k]) return `<div class="fila actual">${muestra(x)}<span class="tx"><span class="nm">${esc(x.nombre)}${estrella(x)}</span><span class="sub">Puesta ahora</span></span><span class="fin">✓</span></div>`;
-        const e2 = estiloDe(otro, m), nota = ESTILO[e2] ? (e1 !== e2 ? ' · pasa a ' : ' · sigue ') + ESTILO[e2].nombre.toLowerCase() : '';
-        return `<button type="button" class="fila" data-a="elegir-alt" data-ctx="${ctx}" data-k="${k}" data-id="${esc(x.id)}">
-        ${muestra(x)}<span class="tx"><span class="nm">${esc(x.nombre)}${estrella(x)}</span><span class="sub">${cambia.length ? 'También cambia: ' + cambia.map(f => nomCampo(m, f)).join(', ') : 'Solo cambia esta prenda'}${esc(nota)}</span></span></button>`; }).join('')}</div>`
-      : `<p class="txt2">No hay otra opción que combine con el resto${fijas.length ? ' y con lo que fijaste' : ''}.</p>
-         ${ctx === 'hoy' && az.fijas.length ? `<div class="acciones mt1"><button type="button" class="link" data-a="soltar-fijas-pieza" data-k="${k}">Soltar prendas fijas para ver más opciones</button></div>` : ''}`}`,
-    `<button class="btn prim" type="button" data-a="cerrar">Listo</button>`);
+    ${no_.length ? `<details class="mas"><summary>${no_.length === 1 ? 'La que no puedes usar aquí' : 'Las ' + no_.length + ' que no puedes usar aquí'} ${FLECHA}</summary><ul class="ops mt1">${no_.map(x => `<li><span class="op no"><span class="dibujo">${dibujoDe(x)}</span><span class="nm">${esc(x.nombre)}</span><span class="sub">${motivo(x)}</span></span></li>`).join('')}</ul></details>` : ''}`);
 }
 
 /* ---------- Estilos de combinación ---------- */
 const bolitas = (hexes, grandes) => `<span class="bolitas ${grandes ? 'grandes' : ''}" aria-hidden="true">${hexes.map(h => `<i style="background:${h}"></i>`).join('')}</span>`;
 /* Outfits sobre los que se elige el estilo (sin contar el propio filtro de estilo) */
 function baseEstilos(ctx){
-  if (ctx === 'armar') return { m: modo, lista: conjuntoBase(sel).filter(o => coincide(o, sel)) };
+  if (ctx === 'armar') return { m: modo, lista: (modo === 'normal' ? PERSONAL : arm.o && arm.o.superior ? COMBINADOS : TRABAJO).filter(x => !arm.o || respeta(x, arm.fijas, arm.o)) };
   const m = az.modo;
   let l = m === 'normal' ? PERSONAL : (az.cambio ? COMBINADOS : TRABAJO);
   if (m === 'trabajo' && az.playera) l = l.filter(o => o.trabajo === az.playera);
@@ -2114,7 +2096,7 @@ function vHoy(){
         </div>
       </div>
       ${az.nota ? `<p class="nota" style="margin-bottom:8px">${esc(az.nota)}</p>` : ''}
-      ${vistaOutfit(m, o, 'hoy')}</section>${avisoPlan(m, o)}`
+      ${vistaOutfit(m, o, 'hoy')}</section>${avisoPlan(m, o)}${htmlOtras()}`
     : `<div class="vacio"><p class="h2">Sin outfits</p>${si(pref.solo_inventario) ? 'Ninguno sale con tus prendas disponibles y estas opciones.' : 'Ninguno sale con estas opciones.'}
         <button class="btn sec" type="button" data-a="hoy-opciones">Cambiar opciones</button></div>${avisoPlan(m, o)}`;
   return cabeza()
@@ -2127,6 +2109,13 @@ function vHoy(){
       </div>`
     + (filtros.length ? `<div class="filtros-hoy">${filtros.map(x => `<button type="button" class="filtro-chip" data-a="quitar-filtro" data-k="${x.k}" aria-label="Quitar filtro: ${esc(x.t)}">${esc(x.t)}${ICO_X}</button>`).join('')}</div>` : '')
     + cuerpo;
+}
+/* Más outfits completos: tocar uno lo cambia por el que estás viendo. Si ya te pusiste uno, no estorban. */
+function htmlOtras(){
+  if (puestoHoy(az.modo, az.actual)) return '';
+  const l = otrasHoy(); if (!l.length) return '';
+  return `<section class="otras" id="otras"><h2 class="etq">O mejor uno de estos</h2><div class="fila-otras">${l.map((o, i) => { const g = k => o[k] ? IDX[k][o[k]] : null;
+    return `<button type="button" class="otra" data-a="az-otra" data-v="${i}" aria-label="${esc('Ver ' + nombreAuto(az.modo, o))}">${figura(g(caraDe(az.modo)), g('capa'), g('cinturon'), g('pantalon'), g('zapatos'), g('accesorios'), !!R.invisibles[o.zapatos])}</button>`; }).join('')}</div></section>`;
 }
 function hojaOpcionesHoy(){
   const m = az.modo;
@@ -2165,59 +2154,115 @@ function ctxHoy(){
       : `<button class="btn prim" type="button" data-a="az-puesto" ${o ? '' : 'disabled'}>Me lo pongo</button>`}`;
 }
 
-/* ---------- Armar: mesa visual con maniquí siempre a la vista ---------- */
-function mesaArmar(cs){
-  const o = outfitDeSel(), g = k => o[k] ? IDX[k][o[k]] : null;
-  const pa = g('pantalon'), z = g('zapatos'), b = g('cinturon'), ca = o.capa && o.capa !== SIN_CAPA ? g('capa') : null, a = g('accesorios'), t = g('superior'), w = g('trabajo');
-  const inv = !!(z && R.invisibles[z.id]);
-  const dual = modo === 'trabajo' && w && t;
-  const verCambio = dual && armarVista === 'cambio';
-  const topFig = modo === 'normal' ? t : (verCambio ? t : (w || t));
-  const swVista = dual ? `<div class="vista-sw" role="group" aria-label="Ver en maniquí">
-    <button type="button" data-a="armar-vista" data-v="trabajo" aria-pressed="${!verCambio}">Trabajo</button>
-    <button type="button" data-a="armar-vista" data-v="cambio" aria-pressed="${verCambio}">Después</button></div>` : '';
-  const comp = completo(), n = total();
-  const catCara = modo === 'trabajo' ? (verCambio ? 'superior' : 'trabajo') : 'superior';
-  const c = o[catCara] && o.pantalon ? contraste(o, catCara) : null;
-  const est = comp ? estiloDe(o, modo) : '';
-  const badges = [];
-  if (est && ESTILO[est]) badges.push(`<button type="button" class="chip" data-a="ver-estilo" data-v="${est}">${bolitas(ESTILO[est].ej)}${esc(ESTILO[est].nombre)}</button>`);
-  if (c) badges.push(`<span class="badge ${c.dist === 0 ? 'ok' : c.dist === 1 ? 'gris' : 'alerta'}">Contraste ${c.nombre.toLowerCase()}</span>`);
-  const corta = p => p.key === 'trabajo' ? 'Trabajo' : p.key === 'superior' ? (modo === 'trabajo' ? 'Cambio' : 'Arriba') : p.key === 'accesorios' ? 'Accesorios' : p.label.split(/ [oy] | ?\/ ?/)[0];
-  const slots = cs.map(p => {
-    const pr = sel[p.key] ? IDX[p.key][sel[p.key]] : null, salto = p.opcional && sinCambio && !pr;
-    const esAuto = !!autoSel[p.key], activo = vista === p.key;
-    const texto = pr ? corto(pr.nombre) : salto ? 'Sin cambio' : (p.opcional ? 'Opcional' : 'Elegir');
-    return `<button type="button" class="slot ${activo ? 'ahora' : ''} ${pr ? '' : 'vacio'} ${esAuto ? 'auto' : ''}" data-a="ir" data-k="${p.key}" aria-label="${esc(p.label + ': ' + texto)}" ${activo ? 'aria-current="step"' : ''}>
-      <span class="dot ${pr ? (hexOk(pr.hex) ? 'lleno' : 'lleno none') : ''} ${salto ? 'salto' : ''}" style="${fill(pr)}">${half(pr)}</span>
-      <span class="stx"><small>${esc(corta(p))}</small><b>${esc(texto)}</b></span></button>`;
-  }).join('');
-  const btnDetalle = comp
-    ? (vista === 'final'
-      ? `<button type="button" class="link" data-a="ir" data-k="${cs[0].key}" style="min-height:24px;font-size:12px">‹ Seguir probando</button>`
-      : `<button type="button" class="link" data-a="ir" data-k="final" style="min-height:24px;font-size:12px">Detalle ›</button>`)
-    : '';
-  return `<div class="mesa"><div class="mesa-card">
-    <div class="mesa-esc ${dual ? 'con-sw' : ''}">${swVista}${figura(topFig, ca, b, pa, z, a, inv, true)}</div>
-    <div class="mesa-der">
-      <div class="mesa-top"><span class="etq">${comp ? 'Outfit completo' : nOut(n)}</span>${btnDetalle}</div>
-      ${badges.length ? `<div class="mesa-badges">${badges.join('')}</div>` : ''}
-      <nav class="slots" aria-label="Partes del outfit">${slots}</nav>
-    </div></div></div>`;
+/* ---------- Armar: el probador ---------- */
+const rieles = () => [['r-arriba', claveArriba()], ['r-pantalon', 'pantalon'], ['r-zapatos', 'zapatos']];
+const nomRiel = k => k === 'trabajo' ? 'playera de trabajo' : k === 'superior' ? (modo === 'trabajo' ? 'playera de después' : 'parte de arriba') : nomCampo(modo, k);
+function textoPie(k, p){
+  const fija = arm.fijas.indexOf(k) >= 0;
+  return `<span>${p ? esc(corto(p.nombre)) + estrella(p) : 'Sin cambio'}</span>${fija ? ICO_LOCK : ICO_UNLOCK}`;
 }
 function vArmar(){
-  const cs = cats();
-  if (vista === 'final' && !completo()) vista = primeraObligatoria();
-  if (vista !== 'final' && !cs.some(c => c.key === vista)) vista = cs.length ? cs[0].key : 'final';
-  const est = ESTILO[estiloArmar], paletaToda = !si(pref.solo_inventario);
-  const chips = [];
-  if (est) chips.push(`<button type="button" class="filtro-chip" data-a="quitar-estilo-armar" aria-label="Quitar filtro: estilo ${esc(est.nombre.toLowerCase())}">Estilo ${esc(est.nombre.toLowerCase())}${ICO_X}</button>`);
-  if (paletaToda) chips.push(`<button type="button" class="filtro-chip" data-a="solo-mis-prendas" aria-label="Volver a usar solo mis prendas disponibles">Modo inspiración: toda la paleta${ICO_X}</button>`);
+  asegurarArmar();
+  const est = ESTILO[estiloArmar], o = arm.o;
   const top = cabeza()
-    + `<div class="barra-modo">${seg('modo', [['normal', 'Normal'], ['trabajo', 'Trabajo']], modo, 'Tipo de outfit')}<button type="button" class="ajustes" data-a="armar-estilo" data-on="${est ? 1 : 0}" aria-label="Estilo de combinación${est ? ': ' + esc(est.nombre) : ''}">${ICO_AJUSTES}</button></div>`
-    + (chips.length ? `<div class="filtros-hoy">${chips.join('')}</div>` : '');
-  if (sinOutfits() || !cs.length) return top + vBloqueo();
-  return top + mesaArmar(cs) + (vista === 'final' ? vFinal() : vCategoria(vista));
+    + `<div class="barra-modo hoy-top">${seg('modo', [['normal', 'Normal'], ['trabajo', 'Trabajo']], modo, 'Tipo de outfit')}
+        <div class="der-hoy"><button type="button" class="btn-capa" data-a="armar-estilo" data-on="${est ? 1 : 0}" aria-label="Estilo de combinación: ${est ? esc(est.nombre) : 'cualquiera'}. Tocar para cambiar">${ICO_AJUSTES}${est ? esc(est.nombre) : 'Cualquier estilo'}</button></div></div>`
+    + (!si(pref.solo_inventario) ? `<div class="filtros-hoy"><button type="button" class="filtro-chip" data-a="solo-mis-prendas" aria-label="Volver a usar solo mis prendas disponibles">Modo inspiración: toda la paleta${ICO_X}</button></div>` : '');
+  if (!o) return top + vBloqueo();
+  const riel = ([clase, k]) => {
+    const ops = opcionesRiel(k, o), n = DE_CAT[k], fija = arm.fijas.indexOf(k) >= 0, varias = ops.length > 1;
+    return `<div class="riel ${clase}" data-k="${k}" role="group" aria-label="${esc(nomRiel(k))}">
+      <div class="riel-v">${ops.map(p => `<button type="button" data-a="riel-item" data-k="${k}" data-id="${p ? esc(p.id) : ''}" tabindex="-1" aria-label="${esc(p ? p.nombre : 'Sin cambio')}">${dib(n, p)}</button>`).join('')}</div>
+      ${varias ? `<button type="button" class="paso izq" data-a="riel-paso" data-k="${k}" data-v="-1" aria-label="Anterior: ${esc(nomRiel(k))}">${ICO_ATRAS}</button><button type="button" class="paso der" data-a="riel-paso" data-k="${k}" data-v="1" aria-label="Siguiente: ${esc(nomRiel(k))}">${ICO_ATRAS}</button>` : ''}
+      <div class="riel-pie"><button type="button" class="candado-p" data-a="armar-fijar" data-k="${k}" aria-pressed="${fija}"></button></div></div>`;
+  };
+  return top + `<div class="arm-info" id="arm-info"></div>
+    <section class="arm-esc" id="probador" aria-label="Probador">
+      ${modo === 'trabajo' ? `<div class="vista-sw" role="group" aria-label="Momento del día"><button type="button" data-a="armar-vista" data-v="trabajo" aria-pressed="${armarVista === 'trabajo'}">Trabajo</button><button type="button" data-a="armar-vista" data-v="cambio" aria-pressed="${armarVista === 'cambio'}">Después</button></div>` : ''}
+      <div class="arm-cuerpo"><div class="arm-lentes" id="arm-lentes"></div>${rieles().map(riel).join('')}
+        <div class="arm-cinto" id="arm-cinto"></div><div class="arm-capa" id="arm-capa"></div><div class="arm-reloj" id="arm-reloj"></div></div>
+    </section>
+    <div class="arm-celdas" id="arm-celdas"></div><p class="vh" id="arm-voz" aria-live="polite"></p>`;
+}
+/* Todo lo que no es riel: se actualiza en su lugar para no cortar el movimiento. «antes» = el outfit anterior. */
+function pintarArmar(antes){
+  const o = arm.o; if (!o || !$('probador')) return;
+  const g = k => o[k] ? IDX[k][o[k]] : null, a = g('accesorios'), ca = g('capa'), cambio = k => antes && !igual(antes, o, k);
+  const cara = claveArriba() === 'superior' && o.superior ? 'superior' : caraDe(modo), c = contraste(o, cara), e = ESTILO[estiloDe(o, modo)];
+  const man = esPlan(planDe(manana()), modo, o);
+  const poner = (id, html, k) => { const el = $(id); el.innerHTML = html; if (k && cambio(k)) { el.firstElementChild && el.firstElementChild.classList.add('viste'); } };
+  poner('arm-info', `${e ? `<button type="button" class="chip" data-a="ver-estilo" data-v="${e.id}">${esc(e.nombre)}</button>` : ''}
+    ${c ? `<button type="button" class="badge ${c.dist === 0 ? 'ok' : c.dist === 1 ? 'gris' : 'alerta'}" data-a="armar-detalle" aria-label="Contraste ${c.nombre.toLowerCase()}. Ver detalle">Contraste ${c.nombre.toLowerCase()}</button>` : ''}
+    <button type="button" class="link plan" data-a="armar-manana" aria-pressed="${!!man}" aria-label="${man ? 'Apartado para mañana. Tocar para quitar' : 'Apartar para mañana'}">${man ? '✓ Mañana' : 'Mañana'}</button>`);
+  poner('arm-lentes', dibLentes(a), 'accesorios'); poner('arm-reloj', dibReloj(a), 'accesorios');
+  poner('arm-cinto', dibCinto(g('cinturon'), a), 'cinturon');
+  poner('arm-capa', ca && hexOk(ca.hex) ? dib('capa', ca) : '', 'capa');
+  poner('arm-celdas', [['capa', 'Capa'], ['cinturon', 'Cinturón'], ['accesorios', 'Accesorios']].map(([k, t]) => { const p = g(k);
+    return `<button type="button" class="celda" data-a="pieza" data-ctx="armar" data-k="${k}" aria-label="${esc(t + ': ' + (p ? p.nombre : '') + '. Tocar para cambiar')}">${muestra(p, 'chico')}<span class="tx"><span class="etq">${t}${arm.fijas.indexOf(k) >= 0 ? ICO_LOCK : ''}</span><span class="nm">${p ? esc(corto(p.nombre)) : ''}</span></span></button>`; }).join(''));
+  rieles().forEach(([, k]) => pintarPie(k, g(k)));
+  $('ctx-in').innerHTML = ctxArmar();
+  if (antes) $('arm-voz').textContent = CAMPOS.filter(cambio).map(k => nomRiel(k) + ': ' + (g(k) ? g(k).nombre : 'ninguna')).join('. ');
+}
+function pintarPie(k, p){
+  const b = document.querySelector(`.candado-p[data-k="${k}"]`); if (!b) return;
+  b.innerHTML = textoPie(k, p); b.dataset.p = p ? p.id : '';
+  b.setAttribute('aria-label', `${arm.fijas.indexOf(k) >= 0 ? 'Soltar' : 'Fijar'} ${p ? p.nombre : 'sin cambio'}`);
+}
+/* --- Movimiento de los rieles. El dedo mueve el riel (desplazamiento nativo con imán); el outfit cambia al detenerse. --- */
+const quieto = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+const centroDe = (v, el) => el.offsetLeft - v.offsetLeft + el.offsetWidth / 2 - v.clientWidth / 2;
+function cercano(v){ let m = null, d = 1e9; [...v.children].forEach(el => { const x = Math.abs(centroDe(v, el) - v.scrollLeft); if (x < d) { d = x; m = el; } }); return m; }
+function perspectiva(v){
+  const w = v.firstElementChild ? v.firstElementChild.offsetWidth : 1, plano = quieto();
+  [...v.children].forEach(el => {
+    const t = Math.min(1, Math.abs(centroDe(v, el) - v.scrollLeft) / w), d = el.firstElementChild;
+    d.style.opacity = 1 - .55 * t; d.style.transform = plano ? '' : `scale(${1 - .3 * t})`;
+  });
+}
+/* Lleva cada riel a la prenda del outfit. suave: se desliza; si no, aparece ya en su lugar. */
+function colocarRieles(suave){
+  document.querySelectorAll('.riel-v').forEach(v => {
+    if (v._dedo) return;
+    const id = (arm.o && arm.o[v.parentNode.dataset.k]) || '', el = [...v.children].find(x => x.dataset.id === id); if (!el) return;
+    [...v.children].forEach(x => { x.tabIndex = x === el ? 0 : -1; x.setAttribute('aria-pressed', String(x === el)); });
+    v._usuario = false; const x = centroDe(v, el);
+    if (Math.abs(v.scrollLeft - x) > 1) v.scrollTo({ left: x, behavior: suave && !quieto() ? 'smooth' : 'instant' });
+    perspectiva(v);
+  });
+}
+function asentar(v){
+  if (v._dedo || !v.isConnected || !arm.o) return;
+  const k = v.parentNode.dataset.k, el = cercano(v); if (!el) return;
+  if (v._usuario && el.dataset.id !== (arm.o[k] || '')) { v._usuario = false; elegirRiel(k, el.dataset.id); }
+  else if (!v._usuario && el.dataset.id !== (arm.o[k] || '')) colocarRieles(false); /* se interrumpió a medio camino */
+}
+document.addEventListener('scroll', e => {
+  const v = e.target; if (!v.classList || !v.classList.contains('riel-v')) return;
+  if (!v._raf) v._raf = requestAnimationFrame(() => {
+    v._raf = 0; if (!v.isConnected) return; perspectiva(v);
+    const el = cercano(v), k = v.parentNode.dataset.k, b = v.parentNode.querySelector('.candado-p');
+    if (el && b && v._usuario && b.dataset.p !== el.dataset.id) pintarPie(k, IDX[k][el.dataset.id]);
+  });
+  clearTimeout(v._reloj); v._reloj = setTimeout(() => asentar(v), 130);
+}, { capture: true, passive: true });
+const rielDe = e => e.target.closest ? e.target.closest('.riel-v') : null;
+document.addEventListener('touchstart', e => { const v = rielDe(e); if (v) { v._dedo = true; v._usuario = true; } }, { passive: true });
+['touchend', 'touchcancel'].forEach(t => document.addEventListener(t, e => { const v = rielDe(e); if (v && !e.touches.length) { v._dedo = false; clearTimeout(v._reloj); v._reloj = setTimeout(() => asentar(v), 130); } }, { passive: true }));
+document.addEventListener('wheel', e => { const v = rielDe(e); if (v && Math.abs(e.deltaX) > Math.abs(e.deltaY)) v._usuario = true; }, { passive: true });
+/* Ajusta el dibujo al espacio libre: en Armar todo cabe sin desplazarse; en Hoy las otras opciones solo salen si caben */
+function ajustarPantalla(){
+  const p = $('probador');
+  if (p) {
+    pintarArmar(); /* primero lo de alrededor: define cuánto espacio queda */
+    p.style.setProperty('--u', Math.min((p.clientHeight - 52) / 340, p.clientWidth / 250).toFixed(3) + 'px');
+    colocarRieles(false);
+  }
+  const ot = $('otras'); if (ot) { ot.hidden = false; ot.hidden = document.documentElement.scrollHeight > window.innerHeight + 1; }
+}
+window.addEventListener('resize', () => { if (D && !$('app').hidden) ajustarPantalla(); });
+/* Detalle: contraste, color junto a la cara y la capa que lo mejora */
+function hojaDetalleArmar(){
+  if (arm.o) abrirHoja('Cómo queda', `<div class="card">${lectura(modo, arm.o)}</div>${pista('armar', modo, arm.o)}`);
 }
 function vBloqueo(){
   if (!(modo === 'normal' ? TODOS.personal : TODOS.trabajo).length)
@@ -2227,42 +2272,14 @@ function vBloqueo(){
     <button class="btn prim" type="button" data-a="tab" data-v="inventario">Marcar mis prendas</button>
     <button class="btn sec" type="button" data-a="paleta-completa">Probar con toda mi paleta</button></div>`;
 }
-function vCategoria(k){
-  const p = cats().find(c => c.key === k), { lista } = opciones(k);
-  const tarjeta = ({ c, ok, pivot, motivo }) => `<li><button type="button" class="opt ${sel[k] === c.id ? 'sel' : ''} ${ok ? '' : 'off'}" data-a="elegir" data-id="${esc(c.id)}" ${ok ? '' : 'disabled'} aria-pressed="${sel[k] === c.id}">
-      <span class="swg ${hexOk(c.hex) ? '' : 'none'}" style="${fill(c)}">${half(c)}${icoCat(k, hexOk(c.hex) ? tinta(c.hex) : '')}</span>
-      <span class="nm">${esc(c.nombre)}${estrella(c)}</span>
-      <span class="sub">${sel[k] === c.id ? (autoSel[k] ? 'Elegida sola' : 'Elegida') : pivot ? esc(pivot.texto) : ok ? (c.fija ? 'Sin abrigo' : esc(c.familia || nomCat(k))) : motivo}</span></button></li>`;
-  const si_ = lista.filter(x => x.ok), no_ = lista.filter(x => !x.ok), abiertas = verOff || !si_.length;
-  const cabAcc = sel[k]
-    ? `<button type="button" class="link" data-a="quitar" data-k="${k}" style="min-height:32px;font-size:13px">Quitar</button>`
-    : (p.opcional ? `<button type="button" class="link" data-a="sin-cambio" style="min-height:32px;font-size:13px">${sinCambio ? '✓ Sin cambio' : 'Omitir cambio'}</button>` : '');
-  return `<section>
-    <div class="cab-cat"><h2 class="h2">${esc(p.label)}${p.opcional ? ' <span class="nota">(opcional)</span>' : ''}</h2>${cabAcc}</div>
-    ${si_.length ? `<ul class="grid">${si_.map(tarjeta).join('')}</ul>` : ''}
-    ${no_.length && si_.length ? `<div class="acciones mt2"><button type="button" class="link" data-a="ver-off" aria-expanded="${abiertas}">${abiertas ? 'Ocultar' : 'Ver'} ${no_.length === 1 ? 'la opción que no combina' : 'las ' + no_.length + ' que no combinan'}</button></div>` : ''}
-    ${no_.length && abiertas ? `<ul class="grid">${no_.map(tarjeta).join('')}</ul>` : ''}</section>`;
-}
-function vFinal(){
-  const o = outfitDeSel();
-  const n = modo === 'trabajo' && !o.superior ? opciones('superior').disponibles : 0;
-  return `<section class="mt2"><h2 class="h2">${modo === 'normal' ? 'Detalle del outfit' : o.superior ? 'Trabajo y cambio' : 'Trabajo'}</h2>
-    <div class="card outfit-card">${vistaOutfit(modo, o, 'armar')}</div>${pista('armar', modo, o)}
-    ${n ? `<div class="acciones mt2"><button type="button" class="link" data-a="agregar-cambio">Agregar playera de cambio (${plural(n, 'opción', 'opciones')})</button></div>` : ''}</section>`;
-}
+const ICO_REGRESAR = IC('<path d="M8.5 5 4.5 9l4 4"/><path d="M5 9h9.5a5 5 0 0 1 0 10H10"/>');
 function ctxArmar(){
-  if (sinOutfits()) return '';
-  if (completo()) {
-    const o = outfitDeSel(), fav = favDe(modo, o), puesto = puestoHoy(modo, o), esManana = esPlan(planDe(manana()), modo, o);
-    return `<button class="cuadro cor" type="button" data-a="favorito" aria-pressed="${!!fav}" aria-label="${fav ? 'Quitar de favoritos' : 'Guardar en favoritos'}">${ICO_COR}</button>
-      <button class="cuadro" type="button" data-a="armar-manana" aria-pressed="${!!esManana}">${esManana ? '✓ Mañana' : 'Mañana'}</button>
-      <button class="cuadro" type="button" data-a="reiniciar">Limpiar</button>
-      ${puesto ? `<button class="btn hecho" type="button" data-a="armar-quitar-puesto">Puesto hoy</button>`
-        : `<button class="btn prim" type="button" data-a="armar-puesto">Me lo pongo</button>`}`;
-  }
-  const n = total(), haySel = Object.keys(selManual()).length > 0;
-  return `<button class="cuadro" type="button" data-a="reiniciar" ${haySel ? '' : 'disabled'}>Limpiar</button>
-    <button class="btn prim" type="button" data-a="completar" ${n > 0 ? '' : 'disabled'}>${haySel ? 'Completar al azar (' + fmtN(n) + ')' : 'Sortear uno (' + fmtN(n) + ')'}</button>`;
+  const o = arm.o; if (!o) return '';
+  const fav = favDe(modo, o), puesto = puestoHoy(modo, o);
+  return `<button class="cuadro" type="button" data-a="armar-atras" aria-label="Regresar al outfit anterior" ${arm.hist.length ? '' : 'disabled'}>${ICO_REGRESAR}</button>
+    <button class="cuadro cor" type="button" data-a="favorito" aria-pressed="${!!fav}" aria-label="${fav ? 'Quitar de favoritos' : 'Guardar en favoritos'}">${ICO_COR}</button>
+    <button class="btn sec" type="button" data-a="completar">${arm.fijas.length ? 'Otro con esto' : 'Sorpréndeme'}</button>
+    ${puesto ? `<button class="btn hecho" type="button" data-a="armar-quitar-puesto" aria-label="Puesto hoy. Tocar para desmarcar">Puesto hoy</button>` : `<button class="btn prim" type="button" data-a="armar-puesto">Me lo pongo</button>`}`;
 }
 
 /* ---------- Favoritos ---------- */
@@ -3006,7 +3023,6 @@ function preferenciasIniciales(){
   modo = pref.modo_inicial === 'Trabajo' ? 'trabajo' : 'normal';
   if (az.modo !== modo) { az.actual = null; az.fijas = []; az.listo = false; } /* el outfit que se veía era del otro tipo */
   az.modo = modo; sincronizarAzar();
-  vista = null;
 }
 
 /* ============================================================
@@ -3014,6 +3030,7 @@ function preferenciasIniciales(){
    Cada acción responde al instante: el interruptor cambia,
    el botón cambia su texto o la fila se resalta.
    ============================================================ */
+function fijarArmar(k){ const i = arm.fijas.indexOf(k); if (i >= 0) arm.fijas.splice(i, 1); else arm.fijas.push(k); arm.base = null; render(); }
 const encender = (el, on) => el.setAttribute('aria-checked', String(!!on));
 const irA = t => { tab = t; invSub = null; perfSub = null; $('toast').classList.remove('ver'); render(); subir(); };
 
@@ -3037,45 +3054,37 @@ const ACC = {
     else if (n === 'f-nivel') el.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === el)));
   },
   /* Armar */
-  ir(el){ ir(el.dataset.k); },
-  elegir(el){ elegir(vista, el.dataset.id); },
-  quitar(el){ limpiarAuto(); delete sel[el.dataset.k]; delete autoSel[el.dataset.k]; orden = orden.filter(x => x !== el.dataset.k); autoCompletarUnicas(); render(); },
-  'sin-cambio'(){ sinCambio = !sinCambio; if (sinCambio) { limpiarAuto(); delete sel.superior; orden = orden.filter(x => x !== 'superior'); autoCompletarUnicas(); const nx = siguiente('superior'); if (nx) { ir(nx); return; } } render(); },
-  'agregar-cambio'(){ sinCambio = false; ir('superior'); },
-  'armar-vista'(el){ armarVista = el.dataset.v === 'cambio' ? 'cambio' : 'trabajo'; render(); },
-  completar(){
-    let pool = filtrar(sel);
-    if (modo === 'trabajo' && !sel.superior && !sinCambio && si(pref.trabajo_con_cambio)) { const c = porEstilo(COMBINADOS.filter(o => coincide(o, sel)), modo, estiloArmar); if (c.length) pool = c; }
-    if (!pool.length) return;
-    const elegido = elegirConPeso(alContraste(pool, modo).pool, modo);
-    ponerEnSel(elegido, true);
-    if (modo === 'trabajo' && !sel.superior) sinCambio = true;
-    render();
+  'riel-item'(el){ const k = el.dataset.k; if ((arm.o[k] || '') === el.dataset.id) hojaPieza('armar', k); else elegirRiel(k, el.dataset.id); },
+  'riel-paso'(el){
+    const k = el.dataset.k, ids = [...el.parentNode.querySelectorAll('.riel-v>button')].map(x => x.dataset.id), i = ids.indexOf(arm.o[k] || '');
+    elegirRiel(k, ids[(i + Number(el.dataset.v) + ids.length) % ids.length]);
   },
-  'ver-off'(){ verOff = !verOff; render(); },
+  'armar-fijar'(el){ fijarArmar(el.dataset.k); },
+  'armar-atras'(){ const o = arm.hist.pop(); if (o) ponerArmar(o, '', true); },
+  'armar-vista'(el){ armarVista = el.dataset.v === 'cambio' ? 'cambio' : 'trabajo'; arm.base = null; render(); },
+  'armar-detalle'(){ hojaDetalleArmar(); },
+  completar(){ const o = sortearArmar(); if (!o || clave(o) === clave(arm.o)) toast(arm.fijas.length ? 'Con lo que fijaste no hay otro outfit.' : estiloArmar ? 'No hay otro outfit con este estilo.' : 'Por ahora es el único outfit posible.'); else ponerArmar(o); },
   'poner-capa'(el){
     const id = el.dataset.id;
     if (el.dataset.ctx === 'hoy') { const o = az.actual, x = o && poolDe(az.modo, o).find(x => x.capa === id && CAMPOS.every(k => k === 'capa' || igual(x, o, k))); if (x) { az.actual = x; az.nota = ''; recalcularTotalHoy(); } }
-    else { sel.capa = id; delete autoSel.capa; orden = orden.filter(x => x !== 'capa'); orden.push('capa'); }
+    else { cerrarHoja(); elegirRiel('capa', id); return; }
     marcada = 'capa'; render();
   },
-  atras(){ if (historial.length) { vista = historial.pop(); render(); subir(); } },
-  reiniciar(){ reiniciar(); },
-  favorito(){ const o = outfitDeSel(); alternarFav(modo, o); if (favDe(modo, o)) gesto = 'fav'; render(); },
+  favorito(){ const o = arm.o; alternarFav(modo, o); if (favDe(modo, o)) gesto = 'fav'; render(); },
   'armar-puesto'(){
-    if (!completo()) return;
-    const o = outfitDeSel(), r = ponerseHoy(modo, o); puestoEn = Date.now(); gesto = 'puesto';
+    if (!arm.o) return;
+    const o = arm.o, r = ponerseHoy(modo, o); puestoEn = Date.now(); gesto = 'puesto';
     az.modo = modo; az.actual = o; az.listo = true; recalcularTotalHoy(); render();
     toast(r && r.previo ? 'Cambiado: hoy te pones este' : 'Anotado: hoy te pones este', 4000, { texto: 'Deshacer', fn(){ deshacerPuesto(r); render(); } });
   },
   'armar-quitar-puesto'(){
     if (Date.now() - puestoEn < 700) return;
-    const o = outfitDeSel(), e = puestoHoy(modo, o); if (!e) return;
+    const o = arm.o, e = puestoHoy(modo, o); if (!e) return;
     deshacerPuesto({ e }); render(); toast('Desmarcado');
   },
   'armar-manana'(){
-    if (!completo()) return;
-    const o = outfitDeSel();
+    if (!arm.o) return;
+    const o = arm.o;
     if (esPlan(planDe(manana()), modo, o)) { quitarPlan(); return; }
     const antes = guardarPlan({ f: manana(), m: modo, c: clave(o) }); gesto = 'plan'; render();
     toast(antes ? 'Cambiado el outfit de mañana' : 'Guardado para mañana', 5000, { texto: 'Deshacer', fn(){ guardarPlan(antes); render(); } });
@@ -3091,7 +3100,6 @@ const ACC = {
     render();
   },
   'armar-estilo'(){ abrirHoja('Estilo de combinación', listaEstilos('armar')); },
-  'quitar-estilo-armar'(){ estiloArmar = ''; guardarEstilos(); revalidar(); render(); },
   'ver-estilo'(el){ hojaEstilo(el.dataset.v); },
   'guia-estilos'(){ cerrarHoja(); tab = 'perfil'; perfSub = 'estilos'; invSub = null; render(); subir(); },
   'probar-estilo'(el){
@@ -3104,18 +3112,16 @@ const ACC = {
   pieza(el){ hojaPieza(el.dataset.ctx, el.dataset.k); },
   'elegir-alt'(el){
     const ctx = el.dataset.ctx, k = el.dataset.k, { m, o } = contextoOutfit(ctx); if (!o) return;
-    const a = alternativas(m, o, k, ctx === 'hoy' ? fijasHoy(k) : [], '').find(x => x.p.id === el.dataset.id); if (!a) return;
-    if (ctx === 'hoy') {
+    if (ctx === 'armar') { cerrarHoja(); elegirRiel(k, el.dataset.id); return; }
+    const a = alternativas(m, o, k, fijasHoy(k), '').find(x => x.p.id === el.dataset.id); if (!a) return;
+    {
       if (estiloHoy && estiloDe(a.x, m) !== estiloHoy) { estiloHoy = ''; guardarEstilos(); }
       az.actual = a.x; az.nota = ''; if (k === 'trabajo' && az.playera) az.playera = a.x.trabajo;
       recordar(a.x); recalcularTotalHoy();
-    } else {
-      if (estiloArmar && estiloDe(a.x, m) !== estiloArmar) { estiloArmar = ''; guardarEstilos(); }
-      ponerEnSel(a.x, true);
     }
-    marcada = k; render(); hojaPieza(ctx, k);
+    marcada = k; cerrarHoja(); render();
   },
-  'soltar-fijas-pieza'(el){ az.fijas = []; recalcularTotalHoy(); render(); hojaPieza('hoy', el.dataset.k); },
+  'soltar-fijas-pieza'(el){ if (el.dataset.ctx === 'armar') { arm.fijas = []; render(); hojaPieza('armar', el.dataset.k); return; } az.fijas = []; recalcularTotalHoy(); render(); hojaPieza('hoy', el.dataset.k); },
   'pausar-pieza'(el){
     const k = el.dataset.k, o = az.actual, p = o && o[k] ? IDX[k][o[k]] : null; if (!p) return;
     const antes = az.actual, fijasAntes = az.fijas.slice(), playeraAntes = az.playera;
@@ -3123,7 +3129,7 @@ const ACC = {
     cambiarPrenda(p, { disponible: false }); cerrarHoja(); sortear(); az.listo = true; render();
     toast(corto(p.nombre) + ' en pausa', 5000, { texto: 'Deshacer', fn(){ cambiarPrenda(p, { disponible: true }); az.actual = antes; az.fijas = fijasAntes; az.playera = playeraAntes; az.nota = ''; az.listo = true; recalcularTotalHoy(); render(); } });
   },
-  fijar(el){ const k = el.dataset.k, i = az.fijas.indexOf(k); if (i >= 0) az.fijas.splice(i, 1); else az.fijas.push(k); encender(el, i < 0); recalcularTotalHoy(); render(); },
+  fijar(el){ if (el.dataset.ctx === 'armar') { fijarArmar(el.dataset.k); encender(el, arm.fijas.indexOf(el.dataset.k) >= 0); return; } const k = el.dataset.k, i = az.fijas.indexOf(k); if (i >= 0) az.fijas.splice(i, 1); else az.fijas.push(k); encender(el, i < 0); recalcularTotalHoy(); render(); },
   'fijar-hoy'(el){ const k = el.dataset.k, i = az.fijas.indexOf(k); if (i >= 0) az.fijas.splice(i, 1); else az.fijas.push(k); recalcularTotalHoy(); render(); },
   /* Hoy */
   'az-vista'(el){ azVista = el.dataset.v === 'cambio' ? 'cambio' : 'trabajo'; render(); },
@@ -3134,7 +3140,11 @@ const ACC = {
   },
   'op-cat-hoy'(el){ opCatHoy = el.dataset.v; hojaOpcionesHoy(); },
   'partir-prenda'(el){ partirDePrenda(el.dataset.id, 'hoy'); },
-  'az-otro'(){ sortear(); render(); },
+  'az-otro'(){ const ant = az.actual; sortear(); az.otras = ant ? [ant] : []; render(); }, /* el anterior queda abajo por si te gustaba más */
+  'az-otra'(el){
+    const i = Number(el.dataset.v), o = (az.otras || [])[i]; if (!o || !az.actual) return;
+    az.otras[i] = az.actual; az.actual = o; az.nota = ''; recordar(o); recalcularTotalHoy(); render();
+  },
   'az-puesto'(){
     if (!az.actual) return;
     const r = ponerseHoy(az.modo, az.actual); puestoEn = Date.now(); gesto = 'puesto'; render();
@@ -3206,7 +3216,7 @@ const ACC = {
     const f = D.favoritos.find(x => String(x.id) === el.dataset.id); if (!f) return;
     const m = modoDeFav(f), o = outfitDeFav(f), fc = faltaCampoDe(o);
     const parcial = Object.assign({}, o); if (fc) parcial[fc.k] = null;
-    abrirEnArmar(m, parcial, fc ? fc.k : null);
+    abrirEnArmar(m, parcial);
   },
   'fav-borrar'(el){ const f = D.favoritos.find(x => String(x.id) === el.dataset.id); if (!f) return; cerrarHoja(); quitarFav(f); render(); },
   /* Inventario */
