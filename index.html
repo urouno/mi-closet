@@ -455,7 +455,7 @@ body.armar .wrap{display:flex;flex-direction:column;height:calc(100dvh - env(saf
 .cab-inv .cuadro{padding:0 11px}
 .ropa{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .ropa li{position:relative}
-.pr{display:flex;flex-direction:column;align-items:center;width:100%;height:100%;padding:18px 6px 9px;border-radius:8px;background:var(--surface);border:1px solid var(--line);text-align:center}
+.pr{display:flex;flex-direction:column;align-items:center;width:100%;height:100%;padding:20px 6px 9px;border-radius:8px;background:var(--surface);border:1px solid var(--line);text-align:center}
 .pr:active{background:var(--well)}
 .pr .dibujo{display:flex;align-items:center;justify-content:center;height:64px;--u:.45px}
 .pr .nm{margin-top:7px;font-size:13px;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
@@ -464,8 +464,8 @@ body.armar .wrap{display:flex;flex-direction:column;height:calc(100dvh - env(saf
 .pr.pausa .dibujo,.pr.falta .dibujo{opacity:.38}
 .pr.falta{background:transparent;border-style:dashed;border-color:var(--line2)}
 .pr.pausa .sub{color:var(--indigo);font-weight:600}
-.lavar{position:absolute;right:0;top:0;width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--ink3)}
-.lavar svg{width:26px;height:26px;padding:4px;border-radius:6px;background:var(--surface)}
+.lavar{position:absolute;right:0;top:0;width:44px;height:44px;padding:4px;display:flex;align-items:flex-start;justify-content:flex-end;color:var(--ink3)}
+.lavar svg{width:23px;height:23px;padding:3px;border-radius:5px}
 .lavar[aria-pressed="true"] svg{background:var(--indigo);color:var(--surface)}
 .lavar.tener{color:var(--acc)}
 .lavar.tener svg{border:1px solid currentColor}
