@@ -1215,18 +1215,14 @@ function reparar(m, o){
   }
   return posible(m, x);
 }
-/* Las capas disponibles que le van a un outfit: las que armonizan y, si es una sola, también las que al menos se distinguen de la ropa */
-function capasVan(m, o){
-  const cara = caraDe(m), l = FUENTE.capa.filter(p => !p.fija && hay('capa', p.id)).map(p => p.id).filter(k => unSoloEstampado(Object.assign({}, o, { capa: k })));
-  const lejos = (k, id, n) => { const a = IDX.capa[k].hex, b = PID[id] && PID[id].hex; return !hexOk(a) || !hexOk(b) || dE(a, b) >= n; };
-  const van = l.filter(k => armoniaCapa(m, cara, o, k) > 0);
-  return van.length > 1 ? van : l.filter(k => van.indexOf(k) >= 0 || (lejos(k, o[cara], 15) && lejos(k, o.pantalon, 10)));
-}
-/* El sorteo reparte las capas: todas las que le van a la ropa tienen la misma oportunidad y no repite las de «evitar» si hay otra */
-function variarCapa(m, o, fijas, estilo, evitar){
-  if (!o || !conCapa(o) || estilo || fijas.indexOf('capa') >= 0) return o;
-  const l = capasVan(m, o), otras = l.filter(k => evitar.indexOf(k) < 0), de = otras.length ? otras : l;
-  return de.length ? conPieza(o, 'capa', de[Math.floor(Math.random() * de.length)], fijas) : o;
+/* El sorteo reparte todas tus capas disponibles, sin descartar ninguna: las que armonizan salen el doble que las demás.
+   No repite las de «evitar» mientras haya otra. */
+const capasMias = () => FUENTE.capa.filter(p => !p.fija && hay('capa', p.id)).map(p => p.id);
+function variarCapa(m, o, fijas, estilo, evitar, quiere){
+  if (!o || !quiere || estilo || fijas.indexOf('capa') >= 0) return o;
+  const l = capasMias(), otras = l.filter(k => evitar.indexOf(k) < 0), de = otras.length ? otras : l; if (!de.length) return o;
+  const bolsa = de.flatMap(k => armoniaCapa(m, caraDe(m), o, k) > 0 && unSoloEstampado(Object.assign({}, o, { capa: k })) ? [k, k] : [k]);
+  return conPieza(o, 'capa', bolsa[Math.floor(Math.random() * bolsa.length)], fijas);
 }
 /* Un filtro no debe dejar prendas fuera del azar: a las que se quedan sin salir se les agregan sus mejores outfits */
 function sinDejarFuera(f, pool, costo){
@@ -1680,7 +1676,7 @@ function sortearArmar(){
   const vistos = new Set(arm.hist.slice(-8).concat(arm.o || []).map(claveVisual));
   let frescos = pool.filter(x => !vistos.has(claveVisual(x)));
   if (!frescos.length && arm.o) frescos = pool.filter(x => claveVisual(x) !== claveVisual(arm.o));
-  return variarCapa(modo, elegirConPeso(frescos.length ? frescos : pool, modo), arm.fijas, estiloArmar, arm.o ? [arm.o.capa] : []);
+  return variarCapa(modo, elegirConPeso(frescos.length ? frescos : pool, modo), arm.fijas, estiloArmar, arm.o ? [arm.o.capa] : [], arm.o ? conCapa(arm.o) : az.capa === 'Con capa');
 }
 /* Cambia el outfit sin redibujar la pantalla: los rieles que cambian se deslizan solos a su prenda */
 function ponerArmar(o, k, sinHist){
@@ -1850,7 +1846,7 @@ function llevarAHoy(m, o){
 function cuadrarCambio(){
   if (az.modo === 'trabajo' && !az.cambio && az.actual && az.actual.superior) { ponerPref('trabajo_con_cambio', true); az.listo = true; }
 }
-const hayOtroHoy = pool => pool.length > 1 || (conCapa(az.actual) && az.fijas.indexOf('capa') < 0 && capasVan(az.modo, az.actual).length > 1) || (!!az.actual && pool.some(o => claveVisual(o) !== claveVisual(az.actual)));
+const hayOtroHoy = pool => pool.length > 1 || (conCapa(az.actual) && az.fijas.indexOf('capa') < 0 && capasMias().length > 1) || (!!az.actual && pool.some(o => claveVisual(o) !== claveVisual(az.actual)));
 function recalcularTotalHoy(){
   if (!az.actual) { az.total = 0; az.otro = false; return; }
   const fijas = az.fijas.slice(), lleva = conCapa(az.actual), con = az.capa === 'Con capa';
@@ -1875,17 +1871,18 @@ function sortear(){
   const evitar = new Set(az.recientes.concat(puestosSemana()));
   let frescos = pool.filter(o => !evitar.has(claveVisual(o)));
   if (!frescos.length && ant) frescos = pool.filter(o => claveVisual(o) !== claveVisual(ant));
-  az.actual = variarCapa(m, elegirConPeso(frescos.length ? frescos : pool, m), az.fijas, estiloHoy, ant ? [ant.capa] : []);
+  az.actual = variarCapa(m, elegirConPeso(frescos.length ? frescos : pool, m), az.fijas, estiloHoy, ant ? [ant.capa] : [], az.capa === 'Con capa');
   az.otro = hayOtroHoy(pool);
-  if (!az.fijas.includes('superior')) azVista = 'trabajo';
   recordar(az.actual);
 }
 
+/* La playera que se está viendo: en Trabajo con «Después» elegido, la de cambio */
+const caraVista = () => az.modo === 'trabajo' && azVista === 'cambio' && az.actual && az.actual.superior ? 'superior' : caraDe(az.modo);
 /* Hoy: hasta cuatro outfits más para comparar. Se conservan mientras sigan cumpliendo tus opciones y se rellenan los que falten. */
 function otrasHoy(){
   if (!az.actual) return [];
   const fijas = az.fijas.slice(), { pool } = poolHoy(); az.fijas = fijas;
-  const cara = caraDe(az.modo), mini = o => [o[cara], o.pantalon, o.zapatos, o.capa].join('|'); /* lo que se distingue en la miniatura */
+  const cara = caraVista(), mini = o => [o[cara], o.pantalon, o.zapatos, o.capa].join('|'); /* lo que se distingue en la miniatura */
   /* Las que ya se veían siguen si respetan lo fijado, el tipo de outfit y si va con capa */
   const sigue = o => !!o.trabajo === (az.modo === 'trabajo') && !!o.superior === !!az.actual.superior && (az.capa === 'Con capa' || !conCapa(o)) && fijas.every(k => igual(o, az.actual, k)) && posible(az.modo, o);
   const vistas = new Set([mini(az.actual)]), arriba = new Set([az.actual[cara]]), pares = new Set([az.actual[cara] + az.actual.pantalon]), out = [];
@@ -1894,7 +1891,7 @@ function otrasHoy(){
   while (out.length < 4) {
     const libres = pool.filter(o => !vistas.has(mini(o))); if (!libres.length) break;
     const a = libres.filter(o => !arriba.has(o[cara])), b = a.length ? a : libres.filter(o => !pares.has(o[cara] + o.pantalon));
-    const e = elegirConPeso(b.length ? b : libres, az.modo), v = variarCapa(az.modo, e, fijas, estiloHoy, [az.actual].concat(out).map(o => o.capa));
+    const e = elegirConPeso(b.length ? b : libres, az.modo), v = variarCapa(az.modo, e, fijas, estiloHoy, [az.actual].concat(out).map(o => o.capa), az.capa === 'Con capa');
     poner(vistas.has(mini(v)) ? e : v);
   }
   return (az.otras = out.slice(0, 4));
@@ -2397,6 +2394,11 @@ function hojaEstilo(id){
 }
 
 /* ---------- Hoy: todo lo esencial en la primera pantalla ---------- */
+/* Si el sorteo no puede variar la capa porque solo una está disponible, se dice y se llega a las demás con un toque */
+function unaCapa(o){
+  const l = capasMias(); if (!conCapa(o) || l.length !== 1 || FUENTE.capa.filter(p => !p.fija).length < 2) return '';
+  return `<button type="button" class="plan-bar" data-a="pieza" data-ctx="hoy" data-k="capa" style="width:100%"><span class="nm">Solo tienes 1 capa disponible. Activar otras</span>${FLECHA}</button>`;
+}
 function vHoy(){
   /* La app puede quedarse abierta de un día para otro: al cambiar la fecha se vuelve a elegir */
   if (az.dia && az.dia !== hoy()) { az.listo = false; az.fijas = []; az.modo = pref.modo_inicial === 'Trabajo' ? 'trabajo' : 'normal'; }
@@ -2406,7 +2408,7 @@ function vHoy(){
     az.listo = true;
   }
   const m = az.modo, o = az.actual;
-  return cabeza() + (o ? `${vistaOutfit(m, o, 'hoy')}${az.nota ? `<p class="nota nota-hoy">${esc(az.nota)}</p>` : ''}${avisoPlan(m, o)}${htmlOtras()}`
+  return cabeza() + (o ? `${vistaOutfit(m, o, 'hoy')}${az.nota ? `<p class="nota nota-hoy">${esc(az.nota)}</p>` : ''}${unaCapa(o)}${avisoPlan(m, o)}${htmlOtras()}`
     : `<div class="vacio"><p class="h2">Sin outfits</p>${si(pref.solo_inventario) ? 'Ninguno sale con tus prendas disponibles.' : 'Aún no hay combinaciones.'}
         <button class="btn sec" type="button" data-a="tab" data-v="inventario">Marcar mis prendas</button></div>${avisoPlan(m, o)}`);
 }
@@ -2415,7 +2417,7 @@ function htmlOtras(){
   if (puestoHoy(az.modo, az.actual)) return '';
   const l = otrasHoy(); if (!l.length) return '';
   return `<section class="otras" id="otras"><h2 class="etq">O mejor uno de estos</h2><div class="fila-otras">${l.map((o, i) => { const g = k => o[k] ? IDX[k][o[k]] : null;
-    return `<button type="button" class="otra" data-a="az-otra" data-v="${i}" aria-label="${esc('Ver ' + nombreAuto(az.modo, o))}">${figura(g(caraDe(az.modo)), g('capa'), g('cinturon'), g('pantalon'), g('zapatos'), g('accesorios'), !!R.invisibles[o.zapatos])}</button>`; }).join('')}</div></section>`;
+    return `<button type="button" class="otra" data-a="az-otra" data-v="${i}" aria-label="${esc('Ver ' + nombreAuto(az.modo, o))}">${figura(g(caraVista()), g('capa'), g('cinturon'), g('pantalon'), g('zapatos'), g('accesorios'), !!R.invisibles[o.zapatos])}</button>`; }).join('')}</div></section>`;
 }
 function ctxHoy(){
   const o = az.actual, fav = o && favDe(az.modo, o);
