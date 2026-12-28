@@ -98,7 +98,7 @@ const outfitDeFav = f => { const o = {}; CAMPOS.forEach(k => { o[k] = f[k] || nu
 const modoDeFav = f => f.modo === 'trabajo' ? 'trabajo' : 'normal';
 const favDe = (m, o) => (D && D.favoritos || []).find(f => modoDeFav(f) === m && clave(outfitDeFav(f)) === clave(o));
 const usos = f => Number(f.usos) || 0;
-const reglaDe = v => v === 'Sin capa' ? 'Sin capa' : v === 'Cualquiera' ? 'Cualquiera' : 'Con capa';
+const reglaDe = v => v === 'Sin capa' ? 'Sin capa' : v === 'Cualquiera' || v === 'Indistinto' ? 'Cualquiera' : 'Con capa';
 
 function nombreAuto(m, o) {
   const arriba = m === 'trabajo' ? IDX.trabajo[o.trabajo] : IDX.superior[o.superior];
@@ -183,6 +183,10 @@ function conservarOutfitHoy() {
   if (!o) return;
   const ig = posible(az.modo, o);
   if (ig) { az.actual = ig; az.listo = true; }
+  /* Las flechas no regresan a un look con ropa que ya mandaste a lavar */
+  az.carrusel = az.carrusel.map(x => posible(az.modo, x)).filter(Boolean);
+  if (ig && !az.carrusel.some(x => clave(x) === clave(ig))) az.carrusel.unshift(ig);
+  az.idx = Math.max(0, az.carrusel.findIndex(x => ig && clave(x) === clave(ig)));
 }
 
 function fijasHoy(k) {
@@ -199,14 +203,14 @@ function poolHoy() {
   if (az.actual && az.fijas.length) pool = conFijas(pool, az.actual, az.fijas);
   if (az.capa === 'Con capa' || az.capa === 'Sin capa') {
     const f = pool.filter(o => conCapa(o) === (az.capa === 'Con capa'));
-    if (f.length) pool = az.capa === 'Con capa' ? sinDejarFuera(f, pool, () => 0) : f;
+    if (f.length) pool = az.capa === 'Con capa' ? [...new Set(sinDejarFuera(f, pool, () => 0).map(o => ponerCapa(m, o)))].filter(conCapa) : f;
   }
   if (estiloHoy) {
     const f = porEstilo(pool, m, estiloHoy);
     if (f.length) pool = f;
     else if (pool.length) nota = 'No hay looks con estilo ' + ESTILO[estiloHoy].nombre.toLowerCase() + ' para estos filtros; mostramos otra opción.';
   }
-  const k = alContraste(pool, m);
+  const k = alContraste(pool, m, !!estiloHoy);
   return { pool: k.pool, nota: nota || k.nota };
 }
 
@@ -460,7 +464,7 @@ function vHoy() {
   const dual = m === 'trabajo' && !!o.superior;
   const arribaK = dual && azVista === 'cambio' ? 'superior' : caraDe(m);
   const fav = favDe(m, o), puesto = puestoHoy(m, o), esMan = esPlan(planM, m, o);
-  const c = contraste(o, arribaK), est = ESTILO[estiloDe(o, m)];
+  const c = contraste(o, arribaK), est = ESTILO[estiloDe(o, arribaK === 'superior' ? 'normal' : m)];
   const tieneCapa = conCapa(o) && !!o.capa;
   const candado = (k, y, borde) => {
     if (!o[k]) return '';

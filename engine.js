@@ -224,11 +224,11 @@ const ESTILOS = [
     como: ['Combina un tono claro, uno medio y uno profundo de la misma familia.', 'Cambia texturas para que las prendas no se fundan entre sí.', 'Proyecta orden y elegancia inmediata.'],
     ej: ['#2D4A37', '#556B3A', '#8F9E74'] },
   { id: 'analoga', nombre: 'Análogo', tituloFormula: 'Tonos vecinos armoniosos',
-    que: 'Colores cercanos en el círculo cromático, como verde olivo con azul petróleo o camel con terracota.',
+    que: 'Colores cercanos en el círculo cromático, como verde olivo con azul petróleo o vino con terracota.',
     como: ['Deja que un tono domine y el vecino lo acompañe.', 'Funciona mejor con colores de intensidad parecida.', 'Apoya la base con calzado neutro.'],
     ej: ['#4D613C', '#295E56', '#1F4B57'] },
   { id: 'complementaria', nombre: 'Complementario', tituloFormula: 'Contraste complementario',
-    que: 'Colores opuestos en el círculo cromático en versiones profundas: marino con camel, verde con vino.',
+    que: 'Colores opuestos en el círculo cromático en versiones profundas: verde con vino, petróleo con terracota.',
     como: ['Uno domina y el opuesto actúa como punto focal.', 'Usa versiones profundas o apagadas de tu paleta.', 'Separa ambos tonos con un neutro limpio.'],
     ej: ['#1F4B57', '#9C5232', '#D6C4A4'] }
 ];
@@ -238,7 +238,9 @@ ESTILOS.forEach(e => { ESTILO[e.id] = e; });
 function grupoColor(p, k) {
   const { L, C, h } = lch(p.hex), calido = h >= 35 && h <= 100;
   if (C < 12) return 'puro';
-  if (L < 28 && C < 30) return 'puro';
+  /* Oscuros: solo el marino y el café cuentan como neutros; vino, ciruela o verde profundo siguen siendo color.
+     En piel (zapatos y cinturón) lo muy oscuro siempre es neutro */
+  if (L < 28 && C < 30 && (calido || (h >= 235 && h <= 300) || k === 'zapatos' || k === 'cinturon')) return 'puro';
   if (calido && C < 34) return 'tierra';
   if ((k === 'zapatos' || k === 'cinturon') && calido && C < 50) return 'tierra';
   return 'color';
@@ -270,17 +272,16 @@ function estiloDe(o, m) {
     const p = o[k] && o[k] !== SIN_CAPA ? IDX[k][o[k]] : null;
     if (p && hexOk(p.hex)) piezas.push({ k, c: lch(p.hex), g: grupoColor(p, k) });
   });
-  const color = piezas.filter(x => x.g === 'color');
-  const tonales = piezas.filter(x => x.g !== 'puro');
-  const hs = tonales.map(x => x.c.h), arcoT = arco(hs);
+  /* El estilo lo da la ropa; el calzado solo cuenta si es de color (la piel café o negra es neutra) */
+  const color = piezas.filter(x => x.g === 'color'), ropa = piezas.filter(x => x.k !== 'zapatos');
+  const hs = color.map(x => x.c.h), arcoC = arco(hs), entre = (l, a, b) => l.every(h => h >= a && h <= b);
+  const tonal = ropa.every(x => x.c.C >= 12) && arco(ropa.map(x => x.c.h).concat(hs)) <= 25;
   let e;
   if (!color.length) e = 'neutra';
-  else if (tonales.length >= 2 && arcoT <= 25) e = 'mono';
-  else if (tonales.length === 1) e = 'acento';
-  else if (arcoT <= 75) e = 'analoga';
-  else if (esTriada(hs)) e = 'complementaria';
-  else if (hs.some((h, i) => hs.some((g, j) => j > i && difH(h, g) >= 140))) e = 'complementaria';
+  else if (tonal && ropa.length > 1) e = 'mono';
   else if (color.length === 1) e = 'acento';
+  else if (arcoC <= (entre(hs, 100, 170) ? 36 : 25)) e = 'mono';
+  else if (arcoC <= (entre(hs, 100, 270) ? 100 : 75)) e = 'analoga';
   else e = 'complementaria';
   return (memoEstilo[key] = e);
 }
@@ -599,6 +600,11 @@ function construir() {
 
 const controla = k => !!CAT[k] && CAT[k].usa_inventario !== false;
 const laTengo = (k, id) => !id || id === SIN_CAPA || !controla(k) || !!(IDX[k] && IDX[k][id] && IDX[k][id].tengo && IDX[k][id].disponible);
+/* Reglas del uniforme: con qué pantalón y qué capa va cada playera de trabajo (si no tienes ninguna de la lista, vale cualquiera) */
+const vaUniforme = (u, k, id) => {
+  const l = u && id !== SIN_CAPA && (k === 'pantalon' ? R.uniPant : R.uniCapa)[u];
+  return !l || l.includes(id) || !l.some(x => laTengo(k, x));
+};
 const hay = (k, id) => !si(pref.solo_inventario) || laTengo(k, id);
 const estricto = o => CAMPOS.every(k => laTengo(k, o[k]));
 const enJuego = l => l.filter(o => !o.x || o.viva);
@@ -610,7 +616,7 @@ function aplicarInventario() {
   const vivas = lista => {
     const l = lista.filter(ok), con = new Set(l.filter(o => !o.x && o.capa !== SIN_CAPA).map(par)), mejor = {};
     lista.forEach(o => { if (o.x) o.viva = false; });
-    l.forEach(o => { if (!o.x || con.has(par(o))) return; const g = par(o) + '|' + o.zapatos; if (!mejor[g] || o.x > mejor[g].x) mejor[g] = o; });
+    l.forEach(o => { if (!o.x || con.has(par(o)) || !vaUniforme(o.trabajo, 'capa', o.capa)) return; const g = par(o) + '|' + o.zapatos; if (!mejor[g] || o.x > mejor[g].x) mejor[g] = o; });
     return l.filter(o => !o.x || (o.viva = !!mejor[par(o) + '|' + o.zapatos] && mejor[par(o) + '|' + o.zapatos].capa === o.capa));
   };
   PERSONAL = vivas(TODOS.personal);
@@ -642,7 +648,7 @@ function completarConMiRopa() {
     const cara = caraDe(m), tops = ids(mias(cara)), vistos = new Set(lista.map(clave)), nuevos = [];
     const poner = o => { const c = clave(o); if (!vistos.has(c)) { vistos.add(c); nuevos.push(o); } };
     const o_ = (t, b) => Object.assign({ trabajo: null, superior: null }, b, { [cara]: t, e: 1 });
-    const va = o => unSoloEstampado(o) && lejos(o[cara], o.pantalon) >= 10;
+    const va = o => unSoloEstampado(o) && vaUniforme(o.trabajo, 'pantalon', o.pantalon) && lejos(o[cara], o.pantalon) >= 10;
     const rescatar = cands => cands.map(o => { const c = contraste(o, cara); return { o, n: (unSoloEstampado(o) ? 0 : 100) + (c ? c.dist : 2) }; }).sort((a, b) => a.n - b.n).slice(0, 3).forEach(x => poner(x.o));
     tops.forEach(t => bases.forEach(b => { const o = o_(t, b); if (va(o)) poner(o); }));
     const falta = id => !lista.concat(nuevos).some(o => CAMPOS.some(k => o[k] === id));
@@ -651,11 +657,11 @@ function completarConMiRopa() {
     const conSu = (o, k) => Object.assign({}, o, { capa: k, e: 1, x: 0 });
     nuevos.slice().forEach(o => {
       let mejor = null, pts = 0;
-      capas.forEach(k => { const n = armoniaCapa(m, cara, o, k); if (n > pts && unSoloEstampado(conSu(o, k))) { pts = n; mejor = k; } });
+      capas.forEach(k => { const n = armoniaCapa(m, cara, o, k); if (n > pts && vaUniforme(o.trabajo, 'capa', k) && unSoloEstampado(conSu(o, k))) { pts = n; mejor = k; } });
       if (mejor) poner(conSu(o, mejor));
     });
     const lisos = lista.concat(nuevos).filter(o => o.capa === SIN_CAPA);
-    capas.filter(falta).forEach(k => { const van = lisos.filter(o => armoniaCapa(m, cara, o, k) > 0); rescatar((van.length ? van : lisos).map(o => conSu(o, k))); });
+    capas.filter(falta).forEach(k => { const van = lisos.filter(o => vaUniforme(o.trabajo, 'capa', k) && armoniaCapa(m, cara, o, k) > 0); rescatar((van.length ? van : lisos).map(o => conSu(o, k))); });
     return nuevos;
   };
   EXTRA.personal = armar('normal', PERSONAL);
@@ -721,12 +727,23 @@ function reparar(m, o) {
   return posible(m, x);
 }
 const capasMias = () => FUENTE.capa.filter(p => !p.fija && hay('capa', p.id)).map(p => p.id);
+/* Capas que contrastan con la ropa, respetan el uniforme y no sacan al look de tu contraste */
+function capasQueVan(m, o) {
+  const cara = caraDe(m), dist = x => { const c = contraste(x, cara); return c ? c.dist : 0; }, tope = dist(o);
+  return capasMias().filter(k => {
+    const x = Object.assign({}, o, { capa: k });
+    return armoniaCapa(m, cara, o, k) > 0 && vaUniforme(o.trabajo, 'capa', k) && unSoloEstampado(x) && (NO(pref.azar_solo_mi_contraste) || dist(x) <= tope);
+  });
+}
+function ponerCapa(m, o) {
+  if (conCapa(o)) return o;
+  const cara = caraDe(m), l = capasQueVan(m, o).sort((a, b) => armoniaCapa(m, cara, o, b) - armoniaCapa(m, cara, o, a));
+  return l.length ? Object.assign({}, o, { capa: l[0] }) : o;
+}
 function variarCapa(m, o, fijas, estilo, evitar, quiere) {
   if (!o || !quiere || estilo || fijas.indexOf('capa') >= 0) return o;
-  const l = capasMias(), otras = l.filter(k => evitar.indexOf(k) < 0), de = otras.length ? otras : l;
-  if (!de.length) return o;
-  const bolsa = de.flatMap(k => armoniaCapa(m, caraDe(m), o, k) > 0 && unSoloEstampado(Object.assign({}, o, { capa: k })) ? [k, k] : [k]);
-  return conPieza(o, 'capa', bolsa[Math.floor(Math.random() * bolsa.length)], fijas);
+  const l = capasQueVan(m, o), otras = l.filter(k => evitar.indexOf(k) < 0), de = otras.length ? otras : l;
+  return de.length ? conPieza(o, 'capa', de[Math.floor(Math.random() * de.length)], fijas) : o;
 }
 function sinDejarFuera(f, pool, costo) {
   const ya = new Set(); f.forEach(o => CAMPOS.forEach(k => ya.add(o[k])));
@@ -740,7 +757,8 @@ function sinDejarFuera(f, pool, costo) {
       else if (c === mejor[id].c) mejor[id].l.push(o);
     });
   });
-  return f.concat([...new Set(Object.values(mejor).flatMap(x => x.l))]);
+  /* Un solo look por prenda (al azar entre los mejores): así todas salen, sin tapar a los que sí cumplen el filtro */
+  return f.concat([...new Set(Object.values(mejor).map(x => x.l[Math.floor(Math.random() * x.l.length)]))]);
 }
 function peso(o, m) {
   let w = o.e ? .5 : 1;
@@ -756,7 +774,7 @@ function peso(o, m) {
   }
   return w;
 }
-function alContraste(pool, m) {
+function alContraste(pool, m, conEstilo) {
   if (NO(pref.azar_solo_mi_contraste) || !pool.length) return { pool, nota: '' };
   const cat = caraDe(m), meta = metaContraste();
   const nota_ = c => c ? c.dist * 2 + (c.i < meta ? 1 : 0) : 99;
@@ -764,7 +782,8 @@ function alContraste(pool, m) {
   if (mejor === 99) return { pool, nota: '' };
   const f = pool.filter((_, j) => notas[j] === mejor);
   const nota = mejor === 0 ? '' : 'Mostrando las opciones más cercanas a tu contraste (' + NIV_CONTRASTE[meta].toLowerCase() + ').';
-  return { pool: sinDejarFuera(f, pool, o => nota_(contraste(o, cat))), nota };
+  /* Si pediste un estilo y hay suficientes looks, no se agregan otros fuera de tu contraste */
+  return { pool: conEstilo && f.length >= 8 ? f : sinDejarFuera(f, pool, o => nota_(contraste(o, cat))), nota };
 }
 function elegirConPeso(lista, m) {
   const pesos = lista.map(o => peso(o, m));
