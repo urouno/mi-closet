@@ -1,6 +1,6 @@
 /* Mi clóset: copia sin conexión (estrategia primero la red). */
-const CACHE = 'micloset-v43';
-const BASICOS = ['./', 'index.html', 'styles.css', 'engine.js', 'views-wardrobe.js', 'app.js', 'manifest.json', 'icono.png', 'icono-192.png', 'icono-512.png'];
+const CACHE = 'micloset-v44';
+const BASICOS = ['./', 'index.html', 'styles.css', 'engine.js', 'views-wardrobe.js', 'app.js', 'fuentes/dm-serif.woff2', 'fuentes/dm-serif-italica.woff2', 'manifest.json', 'icono.png', 'icono-192.png', 'icono-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASICOS.map(u => new Request(u, { cache: 'reload' })))));

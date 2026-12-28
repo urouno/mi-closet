@@ -18,7 +18,8 @@ const K = {
   estilos: 'micloset.estilos',
   recientes: 'micloset.recientes',
   puestos: 'micloset.puestos',
-  plan: 'micloset.manana'
+  plan: 'micloset.manana',
+  espera: 'micloset.espera'
 };
 
 const ls = {
@@ -68,27 +69,28 @@ function cuandoFue(f) {
   return d <= 0 ? 'hoy' : d === 1 ? 'ayer' : d < 14 ? 'hace ' + d + ' días' : 'el ' + fechaCorta(f);
 }
 
-/* Tema y color de acento (paleta masculina no-Apple) */
+/* Tema y color de acento: cada acento trae su versión para fondo oscuro */
 const ACENTOS_CURADOS = [
-  { hex: '#1F564D', nombre: 'Bosque' },
-  { hex: '#A64B2A', nombre: 'Terracota' },
-  { hex: '#2B4463', nombre: 'Índigo' },
-  { hex: '#7A2332', nombre: 'Vino' },
-  { hex: '#9A6B16', nombre: 'Ámbar' },
-  { hex: '#3D352E', nombre: 'Expreso' }
+  { hex: '#8E1230', claro: '#F9AEBB', muestra: '#D9607A', nombre: 'Vino' },
+  { hex: '#A34624', claro: '#F2AE8C', muestra: '#CF6B43', nombre: 'Terracota' },
+  { hex: '#44664C', claro: '#A9C9AE', muestra: '#93AF95', nombre: 'Salvia' },
+  { hex: '#1B6379', claro: '#83C4D6', muestra: '#3D8FA8', nombre: 'Petróleo' },
+  { hex: '#66479A', claro: '#CDB4EC', muestra: '#C6A6DD', nombre: 'Lavanda' }
 ];
-const ACENTO_DEFAULT = '#1F564D';
+const ACENTO_DEFAULT = '#8E1230';
+/* Los colores que la app traía de fábrica en versiones anteriores pasan al vino; los que elegiste tú se respetan */
+const acentoActual = () => hexOk(pref.color_app) && !/^#(1a1a1a|191817|007aff|1f564d)$/i.test(pref.color_app) ? pref.color_app.toUpperCase() : ACENTO_DEFAULT;
 
 let temaApp = ls.get(K.tema);
 if (['auto', 'light', 'dark'].indexOf(temaApp) < 0) temaApp = 'auto';
 
-function aplicarTema(t) {
-  if (t) { temaApp = t; ls.set(K.tema, t); }
+function aplicarTema(t, prueba) {
+  if (t) { temaApp = t; if (!prueba) ls.set(K.tema, t); }
   const r = document.documentElement;
   if (temaApp === 'light' || temaApp === 'dark') r.setAttribute('data-theme', temaApp);
   else r.removeAttribute('data-theme');
   document.querySelectorAll('meta[name="theme-color"]').forEach(m => {
-    m.content = (temaApp === 'auto' ? /dark/.test(m.media) : temaApp === 'dark') ? '#131210' : '#F6F4EF';
+    m.content = (temaApp === 'auto' ? /dark/.test(m.media) : temaApp === 'dark') ? '#260B11' : '#FEFBF6';
   });
 }
 aplicarTema();
@@ -97,7 +99,7 @@ aplicarTema();
 let cortesLocales = ls.get(K.cortes) || {};
 let variantesLocales = ls.get(K.variantes) || {};
 const guardarCorteLocal = (id, corte) => { cortesLocales[id] = corte; ls.set(K.cortes, cortesLocales); };
-const corteGuardado = p => (p && (p.corte || cortesLocales[p.id])) || '';
+const corteGuardado = p => (p && (p.corte || cortesLocales[p.id] || (/\bcorte ([a-záéíóú]+(?: larga| corta)?)/i.exec(p.nota || '') || [])[1])) || '';
 const guardarVarianteOrigen = (favId, origId) => { variantesLocales[favId] = origId; ls.set(K.variantes, variantesLocales); };
 const origenDeVariante = favId => variantesLocales[favId] || '';
 
@@ -107,6 +109,7 @@ const ESTAMPADOS = [
   ['rayas', 'Rayas'],
   ['cuadros', 'Cuadros'],
   ['puntos', 'Puntos'],
+  ['flores', 'Flores'],
   ['geometrico', 'Geométrico'],
   ['animal', 'Textura']
 ];
@@ -116,6 +119,7 @@ const estKey = e => {
   if (s.startsWith('raya')) return 'rayas';
   if (s.startsWith('cuadr')) return 'cuadros';
   if (s.startsWith('punt') || s.startsWith('lunar')) return 'puntos';
+  if (s.startsWith('flor')) return 'flores';
   if (s.startsWith('geom') || s.startsWith('rombo')) return 'geometrico';
   if (s.startsWith('animal') || s.startsWith('leopard') || s.startsWith('textura')) return 'animal';
   return '';
@@ -165,20 +169,18 @@ const metaContraste = () => {
   return i < 0 ? 2 : i;
 };
 
-function aplicarColor() {
-  let h = hexOk(pref.color_app) ? pref.color_app : ACENTO_DEFAULT;
-  /* Si el usuario tenía el negro puro viejo (#1A1A1A o #191817), ofrecemos nuestro Bosque por defecto salvo que elija Expreso */
-  if (/^#(1a1a1a|191817|007aff)$/i.test(h)) h = ACENTO_DEFAULT;
-  const st = document.documentElement.style;
+function aplicarColor(prueba) {
+  const h = prueba || acentoActual(), cur = ACENTOS_CURADOS.find(a => mismoHex(a.hex, h));
   const Y = x => Math.pow((luz(x) + 16) / 116, 3);
-  const legibleOscuro = x => (Y(x) + .05) / (Y('#1B1A17') + .05) >= 4.5;
-  let t = .34, cl = mezclar(h, '#FFFFFF', t);
-  while (!legibleOscuro(cl) && t < 1) { t += .04; cl = mezclar(h, '#FFFFFF', Math.min(t, 1)); }
-  const rgb = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)).join(',');
-  st.setProperty('--accent', h);
+  const legible = x => (Y(x) + .05) / (Y('#341019') + .05) >= 4.5;
+  let t = .34, cl = cur ? cur.claro : mezclar(h, '#FFFFFF', t);
+  while (!legible(cl) && t < 1) { t += .04; cl = mezclar(h, '#FFFFFF', Math.min(t, 1)); }
+  /* Un acento propio muy claro se oscurece para que los botones y textos se lean sobre crema */
+  let os = h, k = 0;
+  while (luz(os) > 48 && k < 1) { k += .06; os = mezclar(h, '#1A0508', Math.min(k, 1)); }
+  const st = document.documentElement.style;
+  st.setProperty('--accent', os);
   st.setProperty('--accent-claro', cl);
-  st.setProperty('--acc-rgb', rgb(h));
-  st.setProperty('--accc-rgb', rgb(cl));
 }
 
 /* Relleno visual (color liso o patrón SVG) */
@@ -191,31 +193,19 @@ function fill(c, orientacion) {
   const vert = orientacion === 'v';
   const k = `${c.hex}|${c2}|${e}|${vert ? 'v' : 'h'}`;
   if (memoFill[k]) return memoFill[k];
-  let svg = '', tam = 12;
-  if (e === 'rayas') {
-    if (vert) {
-      svg = `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 10 10"><rect width="2.4" height="10" fill="${c2}" fill-opacity=".85"/></svg>`;
-      tam = 10;
-    } else {
-      svg = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 14 14"><rect y="2" width="14" height="2.8" fill="${c2}" fill-opacity=".9"/></svg>`;
-      tam = 14;
-    }
-  } else if (e === 'cuadros') {
-    svg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><rect width="7" height="16" fill="${c2}" fill-opacity=".35"/><rect width="16" height="7" fill="${c2}" fill-opacity=".35"/><rect x="11" width="1.5" height="16" fill="${c2}" fill-opacity=".55"/><rect y="11" width="16" height="1.5" fill="${c2}" fill-opacity=".55"/></svg>`;
-    tam = 16;
-  } else if (e === 'puntos') {
-    svg = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12"><circle cx="3" cy="3" r="1.7" fill="${c2}"/><circle cx="9" cy="9" r="1.7" fill="${c2}"/></svg>`;
-    tam = 12;
-  } else if (e === 'geometrico') {
-    svg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M8 2L13 8L8 14L3 8Z" fill="none" stroke="${c2}" stroke-width="1.5" stroke-opacity=".82"/><circle cx="8" cy="8" r="1.5" fill="${c2}" fill-opacity=".82"/></svg>`;
-    tam = 16;
-  } else if (e === 'animal') {
-    const c3 = mezclar(c.hex, c2, .45);
-    svg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M0 8L8 0L16 8L8 16Z" fill="none" stroke="${c3}" stroke-width="1.2"/><path d="M4 4l8 8M12 4l-8 8" stroke="${c2}" stroke-width="1" stroke-opacity=".55"/></svg>`;
-    tam = 16;
-  }
-  const uri = encodeURIComponent(svg).replace(/'/g, '%27');
-  return (memoFill[k] = `background-color:${c.hex};background-image:url('data:image/svg+xml,${uri}');background-size:${tam}px ${tam}px;background-repeat:repeat`);
+  const lienzo = (n, d) => `<svg xmlns="http://www.w3.org/2000/svg" width="${n}" height="${n}" viewBox="0 0 ${n} ${n}">${d}</svg>`;
+  const flor = (x, y) => [[0, -2.6], [2.5, -.8], [1.5, 2.1], [-1.5, 2.1], [-2.5, -.8]].map(([a, b]) => `<circle cx="${x + a}" cy="${y + b}" r="1.75" fill="${c2}"/>`).join('') + `<circle cx="${x}" cy="${y}" r="1.1" fill="${c.hex}"/>`;
+  const [tam, d] = {
+    rayas: vert ? [12, `<rect x="4" width="2" height="12" fill="${c2}"/>`] : [19, `<rect y="13" width="19" height="2.6" fill="${c2}"/>`],
+    cuadros: [18, `<path d="M0 0h9v18H0zM0 0h18v9H0z" fill="${c2}" fill-opacity=".48"/>`],
+    puntos: [16, `<circle cx="4" cy="4" r="2" fill="${c2}"/><circle cx="12" cy="12" r="2" fill="${c2}"/>`],
+    flores: [26, flor(7, 7) + flor(20, 20)],
+    geometrico: [18, `<path d="M9 0L18 9L9 18L0 9Z" fill="${c2}" fill-opacity=".9"/>`],
+    animal: [16, `<path d="M0 8L8 0L16 8L8 16Z" fill="none" stroke="${mezclar(c.hex, c2, .45)}" stroke-width="1.2"/><path d="M4 4l8 8M12 4l-8 8" stroke="${c2}" stroke-opacity=".55"/>`]
+  }[e];
+  const uri = encodeURIComponent(lienzo(tam, d)).replace(/'/g, '%27');
+  /* El patrón crece con la prenda (--u): se ve igual en una miniatura que en grande */
+  return (memoFill[k] = `background-color:${c.hex};background-image:url('data:image/svg+xml,${uri}');background-size:calc(var(--u, 1px)*${tam}) calc(var(--u, 1px)*${tam})`);
 }
 const half = c => c && !estKey(c.estampado) && hexOk(c.hex2) ? `<i style="background:${c.hex2}"></i>` : '';
 
@@ -1086,7 +1076,7 @@ function corteDe(n, p) {
     }
     const suela = c => `<path class="suela ${c}" d="M15 28.5Q14 34 23 34H65Q71 34 71 29V28.5ZM145 28.5Q146 34 137 34H95Q89 34 89 29V28.5Z"/>`;
     if (es(/tenis|sneaker|converse|vans|deportiv/)) return { n: 'zapatos', x: suela('blanca') + DET(espejar('M43 10L50 14M39 13L46 18M34 15L41 21', 160)) };
-    if (es(/mocasin|loafer|nautico/)) return { n: 'zapatos', x: suela('') + DET(espejar('M32 16Q42 23 53 12', 160)) };
+    if (es(/mocasin|loafer|nautico/)) return { n: 'zapatos', x: suela('') + DET(espejar('M30 17Q42 26 56 11', 160)) + `<path style="stroke:#E0A83E;stroke-width:2.6" d="${espejar('M35 17.5Q43 21.5 52 14', 160)}"/>` };
     return { n: 'zapatos', x: suela('') + DET(espejar('M41 12L48 17', 160)) };
   }
   return { n, x: '' };
@@ -1139,18 +1129,19 @@ const dibujoDe = p => {
   return `<span class="sw40" style="${fill(p)}"></span>`;
 };
 
+/* opts: falta (campo ausente), sinAcc, toca ('hoy' = cada prenda se toca para cambiarla), kArriba ('superior' | 'trabajo') */
 function figura(top, capa, belt, pant, shoes, acc, opts) {
-  const o = opts || {};
-  const faltaK = o.falta || '';
-  const cls = k => faltaK === k ? 'ausente' : '';
-  const sideAcc = acc && !o.sinAcc ? `<div class="f-acc-side ${cls('accesorios')}">${dibLentes(acc)}${dibReloj(acc)}</div>` : '';
-  return `<div class="fig ${o.sinAcc ? 'no-side' : ''}" aria-hidden="true">
-    ${dib('top', top, 'f-top ' + cls('superior') + ' ' + cls('trabajo'))}
-    ${capa && hexOk(capa.hex) ? dib('capa', capa, 'f-capa ' + cls('capa')) : ''}
-    ${dib('pant', pant, 'f-pant ' + cls('pantalon'))}
-    ${belt && hexOk(belt.hex) ? dibCinto(belt, acc, 'f-belt ' + cls('cinturon')) : ''}
-    ${dib('zapatos', shoes, 'f-shoe ' + cls('zapatos'))}
-    ${sideAcc}
+  const o = opts || {}, arriba = o.kArriba || 'superior';
+  const cls = k => o.falta === k ? 'ausente' : '';
+  const capaReal = capa && hexOk(capa.hex);
+  const pon = (k, p, html) => o.toca ? html.replace('<span class="dib', `<span role="button" tabindex="0" data-a="pieza" data-ctx="${o.toca}" data-k="${k}" aria-label="Cambiar ${esc(corto(p && p.nombre) || k)}" class="dib`) : html;
+  return `<div class="fig ${o.toca ? 'toca' : ''}" ${o.toca ? '' : 'aria-hidden="true"'}>
+    ${pon(arriba, top, dib('top', top, `f-top ${capaReal ? 'bajo-capa' : ''} ${cls(arriba)}`))}
+    ${capaReal ? pon('capa', capa, dib('capa', capa, 'f-capa ' + cls('capa'))) : ''}
+    ${pon('pantalon', pant, dib('pant', pant, 'f-pant ' + cls('pantalon')))}
+    ${belt && hexOk(belt.hex) ? pon('cinturon', belt, dibCinto(belt, acc, 'f-belt ' + cls('cinturon'))) : ''}
+    ${pon('zapatos', shoes, dib('zapatos', shoes, 'f-shoe ' + cls('zapatos')))}
+    ${acc && !o.sinAcc ? `<${o.toca ? `button type="button" data-a="pieza" data-ctx="${o.toca}" data-k="accesorios" aria-label="Cambiar accesorios"` : 'span'} class="f-acc ${cls('accesorios')}">${dibLentes(acc)}${dibReloj(acc)}</${o.toca ? 'button' : 'span'}>` : ''}
   </div>`;
 }
 
@@ -1249,9 +1240,9 @@ function crearDemoMenswear() {
       { clave: 'azar_capa', valor: 'Con capa', grupo: 'Preferencias', etiqueta: 'Capas por defecto', tipo: 'lista', opciones: 'Con capa|Sin capa' },
       { clave: 'azar_nivel', valor: true, grupo: 'Preferencias', etiqueta: 'Priorizar colores estrella', tipo: 'si_no' },
       { clave: 'azar_contraste', valor: true, grupo: 'Preferencias', etiqueta: 'Priorizar mi contraste', tipo: 'si_no' },
-      { clave: 'azar_solo_mi_contraste', valor: true, grupo: 'Preferencias', etiqueta: 'Solo mi contraste en Hoy', tipo: 'si_no' },
+      { clave: 'azar_solo_mi_contraste', valor: true, grupo: 'Preferencias', etiqueta: 'Solo mi contraste en OOTD', tipo: 'si_no' },
       { clave: 'modo_inicial', valor: 'Normal', grupo: 'Preferencias', etiqueta: 'Modo al abrir', tipo: 'lista', opciones: 'Normal|Trabajo' },
-      { clave: 'color_app', valor: '#1F564D', grupo: 'Preferencias', etiqueta: 'Color de acento', tipo: 'color' }
+      { clave: 'color_app', valor: '#8E1230', grupo: 'Preferencias', etiqueta: 'Color de acento', tipo: 'color' }
     ],
     favoritos: [
       { id: 'fav-1', fecha: hoy(), nombre: 'Vino y beige', modo: 'normal', nota: 'Para salir el sábado por café.', superior: 'sup-playera-vino-rayas', pantalon: 'pan-chino-beige', zapatos: 'zap-mocasin-cafe', cinturon: 'cin-cafe', capa: 'cap-cardigan-vino', accesorios: 'acc-carey-oro', usos: 3, ultimo_uso: hoy() },
