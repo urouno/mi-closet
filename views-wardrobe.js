@@ -94,7 +94,7 @@ const TIPOS_MASCULINOS = [
 
 function cortesParaTipo(tipoId, cat) {
   if (cat === 'superior' || cat === 'trabajo') {
-    if (tipoId === 'camisa' || tipoId === 'sueter' || tipoId === 'sudadera') {
+    if (tipoId === 'camisa' || tipoId === 'sueter' || tipoId === 'sudadera' || tipoId === 'henley') {
       return [
         { id: 'Slim', nombre: 'Slim', mod: 'slim' },
         { id: 'Recto', nombre: 'Recto', mod: '' },
@@ -114,7 +114,7 @@ function cortesParaTipo(tipoId, cat) {
       { id: 'Entallado', nombre: 'Entallado', mod: 'slim' },
       { id: 'Clásico', nombre: 'Clásico', mod: '' },
       { id: 'Holgado', nombre: 'Holgado', mod: 'holgado' },
-      { id: 'Estructurado', nombre: 'Estructurado', mod: '' }
+      { id: 'Estructurado', nombre: 'Estructurado', mod: 'estructurado' }
     ];
   }
   if (cat === 'pantalon') {
@@ -122,7 +122,7 @@ function cortesParaTipo(tipoId, cat) {
       { id: 'Slim', nombre: 'Slim', mod: 'slim' },
       { id: 'Recto', nombre: 'Recto', mod: '' },
       { id: 'Holgado', nombre: 'Holgado', mod: 'holgado' },
-      { id: 'Tobillero', nombre: 'Tobillero', mod: 'slim' }
+      { id: 'Tobillero', nombre: 'Tobillero', mod: 'tobillero' }
     ];
   }
   return [
@@ -132,6 +132,10 @@ function cortesParaTipo(tipoId, cat) {
     { id: 'Deportivo', nombre: 'Deportivo', mod: '' }
   ];
 }
+
+/* Calzado, cinturones y accesorios no tienen corte: es un estilo y se elige de una lista */
+const sinCorte = cat => ['zapatos', 'cinturon', 'accesorios'].includes(cat);
+const nomCorte = cat => sinCorte(cat) ? 'Estilo' : 'Corte';
 
 const COLORES_BASE_WIZ = [
   { hex: '#781C32', nombre: 'Vino' },
@@ -319,9 +323,9 @@ function vDetallePrenda() {
   const p = PID[invPrendaId];
   if (!p) { subVista = ''; return vInventario(); }
   const est = estadoDePrenda(p), looks = looksConPrenda(p, 2), k = p.categoria;
-  const nota = String(p.nota || '').trim(), corte = corteGuardado(p);
+  const nota = String(p.nota || '').trim().replace(/^corte /i, x => sinCorte(k) ? 'Estilo ' : x), corte = corteGuardado(p);
   const col = [p.familia || nombreColorCercano(p.hex), hexOk(p.hex2) ? nombreColorCercano(p.hex2).toLowerCase() : ''].filter(Boolean).join(' y ');
-  const sub = [corte && !/^corte /i.test(nota) ? 'Corte ' + corte.toLowerCase() : '', nomEstampado(p.estampado), nota].filter(Boolean).join(' · ');
+  const sub = [corte && !/^(corte|estilo) /i.test(nota) ? nomCorte(k) + ' ' + corte.toLowerCase() : '', nomEstampado(p.estampado), nota].filter(Boolean).join(' · ');
   return `
     <div class="barra-sup"><button type="button" class="back-btn" data-a="inv-volver" aria-label="Volver">${ICO.chevLeft}</button>
       <button type="button" class="text-btn tinta" data-a="inv-editar-prenda" data-id="${esc(p.id)}">Editar</button></div>
@@ -370,7 +374,7 @@ function vWizardNuevaPrenda() {
       <div class="lista">
         <label class="fila rev"><span class="nm">Nombre</span><input type="text" id="wiz-nombre-in" value="${esc(wiz.nombre || tmp.displayNombre)}" maxlength="60">${ICO.pencil}</label>
         ${filaRevisar('Tipo', esc(wiz.tipoNombre), 'wiz-paso', 1)}
-        ${filaRevisar('Corte', esc(wiz.corte), 'wiz-paso', 2)}
+        ${filaRevisar(nomCorte(wiz.cat), esc(wiz.corte), 'wiz-paso', 2)}
         ${filaRevisar('Colores', `<span class="dots-row grande"><i class="dot-c" style="background:${wiz.hex}"></i>${dosColores ? `<i class="dot-c" style="background:${wiz.hex2}"></i>` : ''}</span>`, 'wiz-paso', 3)}
         ${wiz.cat !== 'accesorios' ? filaRevisar('Estampado', esc(nomEstampado(wiz.estampado) || 'Liso'), 'wiz-paso', 4) : ''}
         ${filaRevisar('Estado', NOM_ESTADO[wiz.estado], 'wiz-elegir-estado')}
@@ -389,8 +393,10 @@ function vWizardNuevaPrenda() {
   if (paso === 2) {
     const neutro = corte => dibujoDe({ categoria: wiz.cat, nombre: wiz.tipoNombre, hex: '#F0DDC3', hex2: wiz.cat === 'accesorios' ? '#8A6A4B' : '', corte });
     const cortes = cortesParaTipo(wiz.tipoId, wiz.cat), act = cortes.find(c => c.id === wiz.corte) || cortes[0];
-    return cab + `<h1 class="page-title">Corte</h1><div class="hero-prenda c-${wiz.cat}">${neutro(act.mod)}</div><hr>
-      <div class="grid2 bajo">${cortes.map(ct => opcion('wiz-corte', ct.id, ct.nombre, neutro(ct.mod), wiz.corte === ct.id)).join('')}</div>`;
+    return cab + `<h1 class="page-title">${nomCorte(wiz.cat)}</h1><div class="hero-prenda c-${wiz.cat}">${neutro(act.mod)}</div><hr>
+      ${sinCorte(wiz.cat)
+        ? `<div class="lista">${cortes.map(ct => `<button type="button" class="fila" data-a="wiz-corte" data-v="${ct.id}" aria-pressed="${wiz.corte === ct.id}"><span class="tx"><span class="nm">${ct.nombre}</span></span>${wiz.corte === ct.id ? ICO.check : ''}</button>`).join('')}</div>`
+        : `<div class="grid2 bajo">${cortes.map(ct => opcion('wiz-corte', ct.id, ct.nombre, neutro(ct.mod), wiz.corte === ct.id)).join('')}</div>`}`;
   }
   if (paso === 3) {
     return cab + `<h1 class="page-title">Color</h1><div class="hero-prenda c-${wiz.cat}">${dibujoDe(Object.assign({}, tmp, { estampado: '', hex2: wiz.cat === 'accesorios' ? wiz.hex2 : '' }))}</div><hr>
@@ -485,7 +491,7 @@ function vCombinaciones() {
     <h2 class="sec-title">Dos neutros y un acento</h2>
     ${o ? `<div class="circulos">${cs.map(p => `<span><i style="background:${p.hex}"></i>${esc(p.familia || nombreColorCercano(p.hex))}</span>`).join('')}</div>
       <button type="button" class="combo-fig" data-a="combos-ver" data-c="${esc(clave(o))}" aria-label="Ver este look en OOTD">${figDe('normal', o)}</button>
-      ${c ? `<p class="franja acc">${c.dist <= 1 ? ICO.check : ''}Contraste ${c.nombre.toLowerCase()}</p>` : ''}` : '<p class="txt2">Marca prendas como disponibles para ver un ejemplo con tu ropa.</p>'}
+      ${c ? `<p class="franja">${c.dist <= 1 ? ICO.check : ''}Contraste ${c.nombre.toLowerCase()}</p>` : ''}` : '<p class="txt2">Marca prendas como disponibles para ver un ejemplo con tu ropa.</p>'}
     ${evitar.length ? `<h2 class="sec-title con-linea" id="evitar">Colores a evitar</h2><div class="circulos chicos">${evitar.map(e =>
       `<button type="button" data-a="evitar-motivo" data-v="${esc(e.motivo || e.nota || 'Conviene llevarlo lejos del rostro.')}"><i style="background:${e.hex}"></i>${esc(e.nombre)}</button>`).join('')}</div>` : ''}
     <h2 class="sec-title con-linea">Otras fórmulas con tu ropa</h2>
@@ -499,7 +505,7 @@ function bloqueTemas(accion, tema) {
     <span class="tema-${v}">${o ? figDe('normal', o, { sinAcc: true }) : ICO.hanger}</span><span class="radio con-check"><i>${ICO.check}</i>${t}</span></button>`).join('')}</div>`;
 }
 const bloqueAcentos = (accion, hex) => `<div class="acentos">${ACENTOS_CURADOS.map(a => { const on = mismoHex(hex, a.hex);
-  return `<button type="button" data-a="${accion}" data-v="${a.hex}" style="--c:${a.hex};--cm:${a.muestra}" aria-pressed="${on}" aria-label="${a.nombre}">${on ? ICO.check : ''}</button>`; }).join('')}</div>`;
+  return `<button type="button" data-a="${accion}" data-v="${a.hex}" style="--c:${a.hex};--cm:${a.claro}" aria-pressed="${on}" aria-label="${a.nombre}">${on ? ICO.check : ''}</button>`; }).join('')}</div>`;
 
 function vApariencia() {
   if (!aparDraft) aparDraft = { tema: temaApp, accent: acentoActual(), antes: { tema: temaApp } };
@@ -549,6 +555,7 @@ function vAjustesPerfil() {
   const fila = (t, sub, der) => `<div class="fila"><span class="tx"><span class="nm">${esc(t)}</span>${sub ? `<span class="sub">${sub}</span>` : ''}</span>${der}</div>`;
   return cabeza('Ajustes', { a: 'ir-sub' }) + `
     ${enlace('Apariencia', 'perf-abrir-apariencia')}${bloqueTemas('aj-tema', temaApp)}
+    <div class="fila"><span class="tx"><span class="nm">Automático</span><span class="sub">Sigue el tema del teléfono</span></span>${sw('aj-auto', temaApp === 'auto', '', 'Seguir el tema del teléfono')}</div>
     <h2 class="sec-title con-linea">Color de acento</h2>${bloqueAcentos('aj-acento', acentoActual())}
     <div class="con-linea">${enlace(ICO.cloud + 'Sincronización', 'perf-abrir-sync')}</div>
     <div class="fila suelta"><span class="tx"><span class="nm">Automática</span><span class="sub">${n ? plural(n, 'cambio pendiente', 'cambios pendientes') : 'Todo sincronizado'}</span></span>${sw('sync-auto', autoSync, '', 'Sincronización automática')}</div>
@@ -616,8 +623,8 @@ function leerFoto(file, d) {
 const filtrosVacios = () => ({ cat: '', familia: '', estados: [], estampado: '' });
 const ACC_WARDROBE = {
   'inv-ver-todo'() { invBuscar = ''; invFiltros = filtrosVacios(); render(); },
-  'inv-abrir-cat'(el) { invCatAbierta = el.dataset.v; invBannerGuardada = false; subVista = 'inv-cat'; render(); subir(); },
-  'inv-abrir-filtros'() { invBannerGuardada = false; subVista = 'inv-filtros'; render(); subir(); },
+  'inv-abrir-cat'(el) { guardarLugar(); invCatAbierta = el.dataset.v; invBannerGuardada = false; subVista = 'inv-cat'; render(); subir(); },
+  'inv-abrir-filtros'() { guardarLugar(); invBannerGuardada = false; subVista = 'inv-filtros'; render(); subir(); },
   'inv-flt-quitar'(el) {
     if (el.dataset.k === 'estados') invFiltros.estados = invFiltros.estados.filter(x => x !== el.dataset.v);
     else invFiltros[el.dataset.k] = '';
@@ -631,13 +638,13 @@ const ACC_WARDROBE = {
     render();
   },
 
-  'inv-abrir-prenda'(el) { invPrendaId = el.dataset.id; invBannerGuardada = false; invDesde = subVista === 'inv-cat' ? 'inv-cat' : ''; subVista = 'inv-prenda'; render(); subir(); },
-  'inv-abrir-prenda-desde-perfil'(el) { cerrarHoja(); tab = 'inventario'; invPrendaId = el.dataset.id; invDesde = 'perfil'; subVista = 'inv-prenda'; render(); subir(); },
+  'inv-abrir-prenda'(el) { guardarLugar(); invPrendaId = el.dataset.id; invBannerGuardada = false; invDesde = subVista === 'inv-cat' ? 'inv-cat' : ''; subVista = 'inv-prenda'; render(); subir(); },
+  'inv-abrir-prenda-desde-perfil'(el) { cerrarHoja(); guardarLugar(); tab = 'inventario'; invPrendaId = el.dataset.id; invDesde = 'perfil'; subVista = 'inv-prenda'; render(); subir(); },
   'inv-volver'() {
     if (invDesde === 'perfil') { tab = 'perfil'; subVista = 'perf-probar'; } else subVista = invDesde;
     invDesde = '';
     render();
-    subir();
+    volverALugar();
   },
   'inv-estado'(el) {
     const p = PID[el.dataset.id], v = el.dataset.v;
@@ -813,6 +820,7 @@ const ACC_WARDROBE = {
   },
   'perf-abrir-combos'(el) {
     const v = el.dataset.v;
+    guardarLugar();
     subVista = 'perf-combos';
     render();
     subir();
@@ -831,8 +839,8 @@ const ACC_WARDROBE = {
     az.listo = true;
     irATab('hoy');
   },
-  'perf-abrir-apariencia'() { perfDesde = subVista; subVista = 'perf-apariencia'; render(); subir(); },
-  'perf-abrir-sync'() { perfDesde = subVista; subVista = 'perf-sync'; render(); subir(); },
+  'perf-abrir-apariencia'() { guardarLugar(); perfDesde = subVista; subVista = 'perf-apariencia'; render(); subir(); },
+  'perf-abrir-sync'() { guardarLugar(); perfDesde = subVista; subVista = 'perf-sync'; render(); subir(); },
   /* En Apariencia todo es una prueba hasta tocar «Aplicar cambios» */
   'apar-tema'(el) { aparDraft.tema = el.dataset.v; aplicarTema(aparDraft.tema, true); render(); },
   'apar-auto'() {
@@ -854,6 +862,10 @@ const ACC_WARDROBE = {
     toast('Apariencia actualizada');
   },
   'aj-tema'(el) { aplicarTema(el.dataset.v); render(); },
+  'aj-auto'() {
+    aplicarTema(temaApp === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : 'auto');
+    render();
+  },
   'aj-acento'(el) { ponerPref('color_app', el.dataset.v); render(); },
   'sync-auto'() {
     autoSync = !autoSync;

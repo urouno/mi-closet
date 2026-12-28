@@ -71,11 +71,11 @@ function cuandoFue(f) {
 
 /* Tema y color de acento: cada acento trae su versión para fondo oscuro */
 const ACENTOS_CURADOS = [
-  { hex: '#8E1230', claro: '#F9AEBB', muestra: '#D9607A', nombre: 'Vino' },
-  { hex: '#A34624', claro: '#F2AE8C', muestra: '#CF6B43', nombre: 'Terracota' },
-  { hex: '#44664C', claro: '#A9C9AE', muestra: '#93AF95', nombre: 'Salvia' },
-  { hex: '#1B6379', claro: '#83C4D6', muestra: '#3D8FA8', nombre: 'Petróleo' },
-  { hex: '#66479A', claro: '#CDB4EC', muestra: '#C6A6DD', nombre: 'Lavanda' }
+  { hex: '#8E1230', claro: '#F9AEBB', nombre: 'Vino' },
+  { hex: '#A34624', claro: '#F2AE8C', nombre: 'Terracota' },
+  { hex: '#44664C', claro: '#A9C9AE', nombre: 'Salvia' },
+  { hex: '#1B6379', claro: '#83C4D6', nombre: 'Petróleo' },
+  { hex: '#66479A', claro: '#CDB4EC', nombre: 'Lavanda' }
 ];
 const ACENTO_DEFAULT = '#8E1230';
 /* Los colores que la app traía de fábrica en versiones anteriores pasan al vino; los que elegiste tú se respetan */
@@ -211,7 +211,7 @@ const half = c => c && !estKey(c.estampado) && hexOk(c.hex2) ? `<i style="backgr
 
 /* Estilos de combinación (teoría del color) */
 const ESTILOS = [
-  { id: 'neutra', nombre: 'Neutra', tituloFormula: 'Base neutra equilibrada',
+  { id: 'neutra', nombre: 'Neutro', tituloFormula: 'Base neutra equilibrada',
     que: 'Solo colores neutros: marino, crudo, beige, camel, gris, carbón y cafés.',
     como: ['Combina claro con oscuro para mantener definición junto al rostro.', 'Alterna texturas (algodón, lino, mezclilla, piel) para dar profundidad.', 'La fórmula más versátil para oficina y uso diario.'],
     ej: ['#24344D', '#EAE2D3', '#5A3B2A'] },
@@ -219,15 +219,15 @@ const ESTILOS = [
     que: 'Dos prendas neutras y un solo color protagonista cerca del rostro.',
     como: ['Lleva tu color protagonista en la prenda superior o en la sobrecamisa.', 'Mantén pantalón y calzado en tonos neutros de tu gama.', 'Ideal para resaltar un color estrella sin recargar el look.'],
     ej: ['#D6C4A4', '#5A3B2A', '#742031'] },
-  { id: 'mono', nombre: 'Monocromática', tituloFormula: 'Tono sobre tono',
+  { id: 'mono', nombre: 'Monocromático', tituloFormula: 'Tono sobre tono',
     que: 'Un mismo color en distintas claridades para una silueta limpia y alargada.',
     como: ['Combina un tono claro, uno medio y uno profundo de la misma familia.', 'Cambia texturas para que las prendas no se fundan entre sí.', 'Proyecta orden y elegancia inmediata.'],
     ej: ['#2D4A37', '#556B3A', '#8F9E74'] },
-  { id: 'analoga', nombre: 'Análoga', tituloFormula: 'Tonos vecinos armoniosos',
+  { id: 'analoga', nombre: 'Análogo', tituloFormula: 'Tonos vecinos armoniosos',
     que: 'Colores cercanos en el círculo cromático, como verde olivo con azul petróleo o camel con terracota.',
     como: ['Deja que un tono domine y el vecino lo acompañe.', 'Funciona mejor con colores de intensidad parecida.', 'Apoya la base con calzado neutro.'],
     ej: ['#4D613C', '#295E56', '#1F4B57'] },
-  { id: 'complementaria', nombre: 'Complementaria', tituloFormula: 'Contraste complementario',
+  { id: 'complementaria', nombre: 'Complementario', tituloFormula: 'Contraste complementario',
     que: 'Colores opuestos en el círculo cromático en versiones profundas: marino con camel, verde con vino.',
     como: ['Uno domina y el opuesto actúa como punto focal.', 'Usa versiones profundas o apagadas de tu paleta.', 'Separa ambos tonos con un neutro limpio.'],
     ej: ['#1F4B57', '#9C5232', '#D6C4A4'] }
@@ -987,10 +987,26 @@ const SILUETA = {
   larga: [160, 126,
     'M56 5C63 18 97 18 104 5L127 13C139 18 144 27 146 39L154 107Q154 110 151 111L141 113Q138 113 137 110L125 58L125 122Q125 125 121 125H39Q35 125 35 122L35 58L23 110Q22 113 19 113L9 111Q6 110 6 107L14 39C16 27 21 18 33 13Z',
     'M35 58L38 41M125 58L122 41M8 101L23 105M152 101L137 105'],
+  larga_slim: [160, 126,
+    'M57 5C64 17 96 17 103 5L125 13C136 18 141 27 143 39L149 107Q149 110 146 111L138 113Q135 113 134 110L123 56L119 122Q119 125 115 125H45Q41 125 41 122L37 56L26 110Q25 113 22 113L14 111Q11 110 11 107L17 39C19 27 24 18 35 13Z',
+    'M37 56L40 40M123 56L120 40M12 101L26 105M148 101L134 105'],
+  larga_holgado: [160, 126,
+    'M55 5C62 18 98 18 105 5L131 14C143 19 149 29 151 42L159 108Q159 111 156 112L143 115Q140 115 139 112L128 62L131 122Q131 125 126 125H34Q29 125 29 122L32 62L21 112Q20 115 17 115L4 112Q1 111 1 108L9 42C11 29 17 19 29 14Z',
+    'M32 62L35 43M128 62L125 43M2 101L23 106M158 101L137 106'],
   /* Capa abierta masculina (chamarra, sobrecamisa, saco, cárdigan) */
   capa: [168, 134,
     'M58 3L35 10C22 15 15 26 13 40L2 74L2 113L25 117L38 63L36 130Q36 133 40 133H65Q68 133 68 129L69 61C68 39 63 20 58 3ZM110 3L133 10C146 15 153 26 155 40L166 74L166 113L143 117L130 63L132 130Q132 133 128 133H103Q100 133 100 129L99 61C100 39 105 20 110 3Z',
     'M37 66L39 46M131 66L129 46M44 96H59M109 96H124M3 107L26 111M165 107L142 111'],
+  capa_slim: [168, 134,
+    'M60 3L39 10C27 15 20 26 18 40L9 74L9 113L28 117L42 60L44 95L41 130Q41 133 45 133H66Q69 133 69 129L70 61C69 39 65 20 60 3ZM108 3L129 10C141 15 148 26 150 40L159 74L159 113L140 117L126 60L124 95L127 130Q127 133 123 133H102Q99 133 99 129L98 61C99 39 103 20 108 3Z',
+    'M41 64L44 46M127 64L124 46M10 107L29 111M158 107L139 111'],
+  capa_holgado: [168, 134,
+    'M56 3L31 10C17 15 10 27 8 41L0 74L0 116L27 121L33 68L29 130Q29 133 33 133H66Q69 133 69 129L69 61C67 39 62 20 56 3ZM112 3L137 10C151 15 158 27 160 41L168 74L168 116L141 121L135 68L139 130Q139 133 135 133H102Q99 133 99 129L99 61C101 39 106 20 112 3Z',
+    'M32 70L35 47M136 70L133 47M1 109L28 114M167 109L140 114'],
+  /* Hombro marcado y recto */
+  capa_estructurado: [168, 134,
+    'M58 3L22 8Q13 9 12 20L10 44L3 76L3 113L25 117L38 63L36 130Q36 133 40 133H65Q68 133 68 129L69 61C68 39 63 20 58 3ZM110 3L146 8Q155 9 156 20L158 44L165 76L165 113L143 117L130 63L132 130Q132 133 128 133H103Q100 133 100 129L99 61C100 39 105 20 110 3Z',
+    'M37 66L34 30L23 9M131 66L134 30L145 9M4 107L26 111M164 107L142 111'],
   /* Pantalón recto masculino (chino / jeans / vestir) */
   pant: [160, 152,
     'M39 2H121L125 40L128 150H91L82 52Q80 46 78 52L69 150H32L35 40Z',
@@ -1003,6 +1019,10 @@ const SILUETA = {
   pant_holgado: [160, 152,
     'M36 2H124L130 42L134 150H92L82 54Q80 48 78 54L68 150H26L30 42Z',
     'M35 13H125M80 13V46M43 13Q42 26 33 32M117 13Q118 26 127 32'],
+  /* Pantalón tobillero: slim y más corto */
+  pant_tobillero: [160, 152,
+    'M41 2H119L122 40L120 130H92L82 52Q80 46 78 52L68 130H40L38 40Z',
+    'M40 13H120M80 13V45M46 13Q45 25 39 30M114 13Q115 25 121 30'],
   /* Calzado masculino (par visto de frente/perfil limpio) */
   zapatos: [160, 38,
     'M47 4H67Q71 4 71 9V29Q71 34 65 34H23Q13 34 15 26Q17 18 33 15Q43 12 47 4ZM113 4H93Q89 4 89 9V29Q89 34 95 34H137Q147 34 145 26Q143 18 127 15Q117 12 113 4Z',
@@ -1019,6 +1039,12 @@ const SOMBRA = {
   top: 'M125 54L125 122Q125 125 121 125H107C114 103 117 77 115 46L122 39ZM157 70L134 78L131 69L154 61Z',
   top_slim: 'M123 51L119 122Q119 125 115 125H104C110 103 113 77 112 46L120 38Z',
   top_holgado: 'M128 58L130 122Q130 125 125 125H110C117 103 119 77 118 48L125 42Z',
+  larga_slim: 'M123 56L119 122Q119 125 115 125H104C110 103 113 77 112 46L120 40ZM143 39L149 107Q149 110 146 111L142 112C143 91 140 62 134 40Z',
+  larga_holgado: 'M128 62L131 122Q131 125 126 125H110C117 103 119 77 118 48L125 43ZM151 42L159 108Q159 111 156 112L149 113C150 92 147 64 140 42Z',
+  capa_slim: 'M126 60L124 95L127 130Q127 133 123 133H113C117 110 117 83 115 53L125 45Z',
+  capa_holgado: 'M135 68L139 130Q139 133 135 133H121C126 110 125 83 121 57L133 47Z',
+  capa_estructurado: 'M130 63L132 130Q132 133 128 133H117C121 110 121 83 118 55L129 46Z',
+  pant_tobillero: 'M119 2L122 40L120 130H109C111 100 110 52 105 2Z',
   larga: 'M125 58L125 122Q125 125 121 125H107C114 103 117 77 115 46L122 41ZM146 39L154 107Q154 110 151 111L146 112C147 91 143 62 136 40Z',
   capa: 'M130 63L132 130Q132 133 128 133H117C121 110 121 83 118 55L129 46Z',
   pant: 'M121 2L125 40L128 150H113C115 108 113 52 107 2ZM78 52L69 150H61C68 116 71 82 72 48Z',
@@ -1039,22 +1065,25 @@ function corteDe(n, p) {
     const slim = es(/\bslim\b|ajustad|entallad/);
     const holg = es(/holgad|oversiz|relaxed|boxy/);
     const baseTop = slim ? 'top_slim' : holg ? 'top_holgado' : 'top';
+    const mangaL = slim ? 'larga_slim' : holg ? 'larga_holgado' : 'larga';
     const cuello = espejar('M56 5L62 24L80 15', 160);
     if (es(/\bcamisas?\b|guayabera|oxford/)) {
-      return { n: corta ? baseTop : 'larga', orient: 'v', x: DET(cuello + 'M80 15V125M95 40H113V57H95Z') + BOTONES(84, [31, 51, 71, 91, 111]) };
+      return { n: corta ? baseTop : mangaL, orient: 'v', x: DET(cuello + 'M80 15V125M95 40H113V57H95Z') + BOTONES(84, [31, 51, 71, 91, 111]) };
     }
     if (es(/\bpolos?\b/)) {
-      return { n: larga ? 'larga' : baseTop, x: DET(cuello + 'M76 17V44H84V17') + BOTONES(80, [26, 36]) };
+      return { n: larga ? mangaL : baseTop, x: DET(cuello + 'M76 17V44H84V17') + BOTONES(80, [26, 36]) };
     }
     if (es(/sueter|sweater|sudadera|jersey|pullover|cuello alto|tortuga/)) {
-      return { n: 'larga', x: DET('M52 7C60 25 100 25 108 7M35 115H125M50 116V124M65 116V124M80 116V124M95 116V124M110 116V124') };
+      const [i, d] = slim ? [41, 119] : holg ? [30, 130] : [35, 125];
+      return { n: corta ? baseTop : mangaL, x: DET(`M52 7C60 25 100 25 108 7M${i} 115H${d}M50 116V124M65 116V124M80 116V124M95 116V124M110 116V124`) };
     }
     if (es(/henley/)) {
-      return { n: corta ? baseTop : 'larga', x: DET('M52 7C60 24 100 24 108 7M76 19V47H84V19') + BOTONES(80, [27, 38]) };
+      return { n: corta ? baseTop : mangaL, x: DET('M52 7C60 24 100 24 108 7M76 19V47H84V19') + BOTONES(80, [27, 38]) };
     }
-    return { n: larga ? 'larga' : baseTop, x: DET('M52 7C60 23 100 23 108 7') };
+    return { n: larga ? mangaL : baseTop, x: DET('M52 7C60 23 100 23 108 7') };
   }
   if (n === 'capa') {
+    n = es(/\bslim\b|ajustad|entallad/) ? 'capa_slim' : es(/holgad|oversiz|relaxed|boxy/) ? 'capa_holgado' : es(/\bestructurad/) ? 'capa_estructurado' : 'capa';
     if (es(/saco|blazer|americana/)) return { n, x: DET(espejar('M58 3L46 25L56 32L51 38L69 61', 168)) + BOTONES(63, [82, 98]) };
     if (es(/cardigan/)) return { n, x: DET('M62 63L61 133M36 123H68M100 123H132') + BOTONES(64, [75, 93, 111]) };
     if (es(/sobrecamisa|camisa/)) return { n, x: DET(espejar('M58 3L49 21L64 32', 168) + 'M43 49H59V66H43ZM109 49H125V66H109ZM43 55H59M109 55H125') + BOTONES(64, [74, 92, 110]) };
@@ -1063,11 +1092,12 @@ function corteDe(n, p) {
   if (n === 'pant') {
     const slim = es(/\bslim\b|ajustad|skinny/);
     const holg = es(/holgad|relaxed|ancho|wide/);
-    const baseP = slim ? 'pant_slim' : holg ? 'pant_holgado' : 'pant';
-    if (es(/jean|mezclilla|denim/)) return { n: baseP, x: '<path class="hilo" d="M44 16Q44 28 36 33M116 16Q116 28 124 33M85 14V38Q84 44 80 45M33 145H69M91 145H127"/>' };
-    if (es(/vestir|formal|pinza/)) return { n: baseP, x: DET('M55 18L51 148M105 18L109 148') };
+    const corto = es(/tobiller/);
+    const baseP = corto ? 'pant_tobillero' : slim ? 'pant_slim' : holg ? 'pant_holgado' : 'pant';
+    if (es(/jean|mezclilla|denim/)) return { n: baseP, x: '<path class="hilo" d="M44 16Q44 28 36 33M116 16Q116 28 124 33M85 14V38Q84 44 80 45' + (corto ? 'M40 125H69M91 125H120' : slim ? 'M39 145H69M91 145H121' : 'M33 145H69M91 145H127') + '"/>' };
+    if (es(/vestir|formal|pinza/)) return { n: baseP, x: DET(corto ? 'M55 18L53 128M105 18L107 128' : 'M55 18L51 148M105 18L109 148') };
     if (es(/cargo/)) return { n: baseP, x: DET('M34 72H50V94H33ZM126 72H110V94H127Z') };
-    return { n: baseP, x: DET('M33 144H69M91 144H127') };
+    return { n: baseP, x: DET(corto ? 'M40 125H69M91 125H120' : slim ? 'M39 144H69M91 144H121' : 'M33 144H69M91 144H127') };
   }
   if (n === 'zapatos') {
     if (es(/bota|botin|chelsea|chukka/)) {

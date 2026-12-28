@@ -29,7 +29,7 @@ let azVista = 'trabajo'; // 'trabajo' | 'cambio'
 let arm = { o: null, fijas: [], destino: '' };
 let armarVista = 'trabajo';
 
-let cmp = { a: null, b: null, sel: 'a', modo: 'normal', fijas: [], desde: '' };
+let cmp = { a: null, b: null, sel: 'a', modo: 'normal', fijas: [], desde: '', destino: '' };
 
 let estiloHoy = '', estiloArmar = '';
 (function cargarEstilos() {
@@ -79,6 +79,16 @@ let aparDraft = null;    // { tema, accent, antes } mientras pruebas la aparienc
 
 /* Helpers de dominio */
 const subir = () => window.scrollTo(0, 0);
+/* Al abrir un detalle se recuerda dónde ibas; la flecha de regreso te deja en el mismo lugar */
+const lugares = {};
+const rieles = () => [...document.querySelectorAll('#pantalla .rack-scroll')];
+const guardarLugar = () => { lugares[tab + '|' + subVista] = { y: window.scrollY, x: rieles().map(e => e.scrollLeft) }; };
+function volverALugar() {
+  const l = lugares[tab + '|' + subVista];
+  delete lugares[tab + '|' + subVista];
+  window.scrollTo(0, l ? l.y : 0);
+  if (l) rieles().forEach((e, i) => { e.scrollLeft = l.x[i] || 0; });
+}
 const nomCat = k => CAT[k] ? CAT[k].nombre : ({ superior: 'Parte superior', capa: 'Capas', pantalon: 'Pantalones', zapatos: 'Calzado', cinturon: 'Cinturones', accesorios: 'Accesorios', trabajo: 'Trabajo' }[k] || k);
 const etiquetaDe = (m, k) => k === 'trabajo' ? 'Playera de trabajo' : k === 'superior' && m === 'trabajo' ? 'Playera de cambio' : nomCat(k);
 const NOM_CAMPO = { trabajo: 'playera de trabajo', superior: 'parte superior', pantalon: 'pantalón', zapatos: 'calzado', cinturon: 'cinturón', capa: 'capa', accesorios: 'accesorios' };
@@ -247,10 +257,10 @@ function retomarPlan() {
   return true;
 }
 
-function llevarAHoy(m, o) {
+function llevarAHoy(m, o, fijas) {
   az.modo = m;
   az.actual = o;
-  az.fijas = [];
+  az.fijas = (fijas || []).filter(k => o[k]);
   az.nota = '';
   az.listo = true;
   azVista = 'trabajo';
@@ -338,7 +348,7 @@ function abrirComparar(m, lookA, fijas) {
   if (!lookA) return;
   const f = (fijas || []).slice();
   const b = generarLookB(m, lookA, f, null);
-  cmp = { a: Object.assign({}, lookA), b, sel: 'a', modo: m, fijas: f, desde: subVista === 'armar' ? 'armar' : '' };
+  cmp = { a: Object.assign({}, lookA), b, sel: 'a', modo: m, fijas: f, desde: subVista === 'armar' ? 'armar' : '', destino: subVista === 'armar' ? arm.destino : '' };
   tab = 'hoy';
   subVista = 'comparar';
   render();
@@ -545,6 +555,8 @@ function hojaElegirPrendaFija() {
 /* ============================================================
    ARMAR
    ============================================================ */
+/* «Cinturón piel café» se lee «Piel café» cuando arriba ya dice Cinturón */
+const sinCategoria = n => { const t = n.replace(/^cintur[oó]n(?: de)?\s+/i, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
 function vArmar() {
   asegurarArmar();
   const o = arm.o, fav = o && favDe(modo, o);
@@ -581,7 +593,7 @@ function vArmar() {
     <div class="extras">
       ${[['capa', 'Capa'], ['cinturon', 'Cinturón'], ['accesorios', 'Accesorios']].map(([k, lbl]) => {
         const p = pieza(o, k);
-        return `<button type="button" data-a="pieza" data-ctx="armar" data-k="${k}"><i class="dot-c" style="${p && hexOk(p.hex) ? fill(p) : ''}"></i><span class="tx"><span class="etq">${lbl}</span><span class="nm">${p ? esc(p.id === SIN_CAPA ? 'Sin capa' : corto(p.nombre)) : 'Elegir'}</span></span></button>`;
+        return `<button type="button" data-a="pieza" data-ctx="armar" data-k="${k}"><i class="dot-c" style="${p && hexOk(p.hex) ? fill(p) : ''}"></i><span class="tx"><span class="etq">${lbl}</span><span class="nm">${p ? esc(p.id === SIN_CAPA ? 'Sin capa' : k === 'cinturon' ? sinCategoria(corto(p.nombre)) : corto(p.nombre)) : 'Elegir'}</span></span></button>`;
       }).join('')}
     </div>
     <div class="armonia">${puntos(coloresDeOutfit(modo, o))}<i class="vr"></i>
@@ -911,6 +923,7 @@ function render() {
       if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
     });
+    document.body.classList.toggle('en-ootd', tab === 'hoy' && !subVista);
     document.body.classList.toggle('sin-tabs', tab === 'inventario' && subVista === 'inv-nueva');
     $('pantalla').innerHTML = ({ hoy: vHoy, favoritos: vFavoritos, inventario: vInventario, perfil: vPerfil })[tab]();
     const pie = stickyCtaActual();
@@ -940,7 +953,12 @@ const irATab = t => {
    ============================================================ */
 const ACC = {
   tab(el) { irATab(el.dataset.v); },
-  'ir-sub'(el) { subVista = el.dataset.v || ''; favRecienVariante = false; render(); subir(); },
+  'ir-sub'(el) {
+    const regresa = el.classList.contains('back-btn');
+    if (!regresa) guardarLugar();
+    subVista = el.dataset.v || ''; favRecienVariante = false; render();
+    if (regresa) volverALugar(); else subir();
+  },
   cerrar() { cerrarHoja(); },
   'confirmar-ok'() { const fn = fnConfirmar; cerrarHoja(); if (fn) fn(); },
   actualizar() { actualizar(); },
@@ -1129,8 +1147,7 @@ const ACC = {
   'armar-guardar'() { if (arm.o && !favDe(modo, arm.o)) hojaGuardarLook(modo, arm.o); },
   'arm-usar'() {
     if (!arm.o) return;
-    llevarAHoy(modo, arm.o);
-    az.fijas = arm.fijas.slice();
+    llevarAHoy(modo, arm.o, arm.fijas);
     irATab('hoy');
   },
   'arm-manana'() {
@@ -1153,7 +1170,14 @@ const ACC = {
   },
   'cmp-elegir'() {
     const o = cmp.sel === 'a' ? cmp.a : cmp.b;
-    llevarAHoy(cmp.modo, o);
+    if (cmp.destino === 'manana') { /* venías de editar el look de mañana: ahí se guarda */
+      const antes = guardarPlan({ f: manana(), m: cmp.modo, c: clave(o) });
+      hoyDia = 'manana';
+      irATab('hoy');
+      toast('Look de mañana guardado', 4500, { texto: 'Deshacer', fn() { guardarPlan(antes); render(); } });
+      return;
+    }
+    llevarAHoy(cmp.modo, o, cmp.fijas);
     subVista = '';
     render();
     subir();
@@ -1214,14 +1238,14 @@ const ACC = {
     const f = favPorId(el.dataset.id), e = f && puestoHoy(modoDeFav(f), outfitDeFav(f));
     if (e) { deshacerPuesto({ e }); render(); toast('Desmarcado'); }
   },
-  'fav-abrir'(el) { favActivoId = el.dataset.id; favRecienVariante = false; subVista = 'fav-detalle'; render(); subir(); },
+  'fav-abrir'(el) { guardarLugar(); favActivoId = el.dataset.id; favRecienVariante = false; subVista = 'fav-detalle'; render(); subir(); },
   'fav-quitar-grid'(el) {
     const f = D.favoritos.find(x => String(x.id) === String(el.dataset.id));
     if (f) { quitarFav(f); render(); }
   },
   'fav-borrar'(el) {
     const f = D.favoritos.find(x => String(x.id) === String(el.dataset.id));
-    if (f) { quitarFav(f); subVista = ''; render(); }
+    if (f) { quitarFav(f); subVista = ''; render(); volverALugar(); }
   },
   'fav-editar-notas'(el) {
     const f = D.favoritos.find(x => String(x.id) === String(el.dataset.id));
