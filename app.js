@@ -408,6 +408,20 @@ const filaEditable = (etq, valor, vacio, id) => `<button type="button" class="fi
 /* ============================================================
    PANTALLA 1: OOTD (Y LOOK RESERVADO PARA MAÑANA)
    ============================================================ */
+/* Filtros distintos a los de siempre. Las prendas fijas se ven en su candado; aquí solo salen las que no lo tienen a la vista */
+function filtrosActivos() {
+  const l = [], o = az.actual, m = az.modo;
+  if (estiloHoy) l.push(['estilo', ESTILO[estiloHoy].nombre]);
+  if (az.capa !== reglaDe(pref.azar_capa)) l.push(['capa', az.capa === 'Cualquiera' ? 'Con o sin capa' : az.capa]);
+  if (!si(pref.solo_inventario)) l.push(['solo', 'Incluye no disponibles']);
+  const cara = m === 'trabajo' && o && o.superior && azVista === 'cambio' ? 'superior' : caraDe(m);
+  const conCandado = [cara, 'pantalon', 'zapatos'].concat(conCapa(o) ? 'capa' : []);
+  az.fijas.filter(k => o && o[k] && !conCandado.includes(k)).forEach(k => {
+    const t = k === 'capa' ? 'sin capa' : nomCampo(m, k);
+    l.push([k, 'Fijo: ' + t]);
+  });
+  return l;
+}
 function vHoy() {
   if (subVista === 'armar') return vArmar();
   if (subVista === 'comparar') return vComparar();
@@ -442,15 +456,13 @@ function vHoy() {
   }
 
   const m = az.modo, o = az.actual;
-  const conFiltros = !!(az.fijas.length || estiloHoy || az.capa !== reglaDe(pref.azar_capa) || !si(pref.solo_inventario));
   const arriba = cabeza('OOTD', { der: outfitPlanM
     ? `<button type="button" class="chip-dia" data-a="hoy-dia" data-v="manana">${ICO.calendarCheck}<span>Mañana</span></button>`
     : '<span class="firma" aria-hidden="true">Mi clóset</span>' }) + `
     ${segmento('hoy-modo', [['normal', 'Diario'], ['trabajo', 'Trabajo']], m, 'Modo del look')}
     <div class="tools">
-      <button type="button" data-a="hoy-filtros" class="${conFiltros ? 'on' : ''}">${ICO.sliders}<span>Filtros</span></button>
-      <button type="button" data-a="pieza" data-ctx="hoy" data-k="capa" ${o ? '' : 'disabled'}>${ICO.layers}<span>Capas</span></button>
-      <button type="button" data-a="hoy-estilo" class="${estiloHoy ? 'on' : ''}"><span>${estiloHoy ? esc(ESTILO[estiloHoy].nombre) : 'Estilo'}</span>${ICO.chevDown}</button>
+      <button type="button" data-a="hoy-filtros">${ICO.sliders}<span>Filtros</span></button>
+      <div class="activos">${filtrosActivos().map(([v, t]) => `<button type="button" class="chip" data-a="hoy-quitar" data-v="${v}" aria-label="Quitar filtro: ${esc(t)}"><span>${esc(t)}</span>${ICO.x}</button>`).join('')}</div>
     </div>`;
 
   if (!o) {
@@ -472,11 +484,14 @@ function vHoy() {
     return `<button type="button" class="lock" style="--y:${y};--b:${borde}" data-a="hoy-fijar" data-k="${k}" aria-pressed="${on}" aria-label="${on ? 'Soltar' : 'Fijar'} ${esc(nomCampo(m, k))}">${on ? ICO.lock : ICO.unlock}</button>`;
   };
   const listo = favEnEspera();
+  /* Sin capa puesta no hay prenda que tocar: este botón la agrega */
+  const masCapa = !tieneCapa && FUENTE.capa.some(p => !p.fija && hay('capa', p.id));
 
   return arriba + `
     ${listo ? `<button type="button" class="banner acc" data-a="fav-ver-listo" data-id="${esc(listo.id)}">${ICO.checkCircle}<span>«${esc(listo.nombre || 'Tu look')}» ya está listo</span>${ICO.chevRight}</button>` : ''}
     <section class="stage hoy" id="hoy-stage" aria-label="Look sugerido">
       <button type="button" class="ico corazon ${fav ? 'activo' : ''}" data-a="hoy-fav-abrir" aria-pressed="${!!fav}" aria-label="${fav ? 'Quitar de favoritos' : 'Guardar en favoritos'}">${fav ? ICO.heartFill : ICO.heart}</button>
+      ${masCapa ? `<button type="button" class="mas-capa" data-a="pieza" data-ctx="hoy" data-k="capa" aria-label="Agregar una capa">${ICO.plus}<span>Capa</span></button>` : ''}
       <button type="button" class="paso izq" data-a="hoy-paso" data-v="-1" aria-label="Look anterior">${ICO.chevLeft}</button>
       <div class="con-candados">
         ${figDe(m, o, { toca: 'hoy' }, arribaK)}
@@ -502,16 +517,8 @@ function vHoy() {
    look al tocar «Aplicar filtros»
    ============================================================ */
 let flt = null;
-const ESTILOS_FILTRO = [
-  { id: '', nombre: 'Cualquiera', hex: '#D6C4A3', cat: 'pantalon', nom: 'Chino' },
-  { id: 'neutra', nombre: 'Neutro', hex: '#5B402D', cat: 'capa', nom: 'Saco' },
-  { id: 'acento', nombre: 'Con un acento', hex: '#8E1230', cat: 'superior', nom: 'Playera' },
-  { id: 'mono', nombre: 'Monocromático', hex: '#5C6F4C', cat: 'superior', nom: 'Suéter' },
-  { id: 'analoga', nombre: 'Análogo', hex: '#1F5560', cat: 'superior', nom: 'Polo' },
-  { id: 'complementaria', nombre: 'Complementario', hex: '#B9874E', cat: 'capa', nom: 'Chamarra' }
-];
 function abrirFiltrosLook() {
-  flt = { modo: az.modo, capa: az.capa, estilo: estiloHoy, solo: si(pref.solo_inventario),
+  flt = { capa: az.capa, estilo: estiloHoy, solo: si(pref.solo_inventario),
     fijas: az.actual ? az.fijas.filter(k => az.actual[k]).map(k => ({ k, id: az.actual[k] })) : [] };
   hojaFiltrosLook();
 }
@@ -525,17 +532,20 @@ function hojaFiltrosLook() {
       <span class="sub">${p ? (flt.fijas.length > 1 ? 'y ' + plural(flt.fijas.length - 1, 'prenda fija más', 'prendas fijas más') : 'Prenda fija') : 'Toca para fijar una'}</span></span>
       ${ICO.chevRight}
     </button>
-    <h3 class="sec-title">Modo</h3>
-    ${segmento('flt-modo', [['normal', 'Diario'], ['trabajo', 'Trabajo']], flt.modo, 'Modo')}
-    <h3 class="sec-title">Capas</h3>
-    ${segmento('flt-capa', [['Sin capa', 'Sin capa'], ['Con capa', 'Con capa'], ['Cualquiera', 'Cualquiera']], flt.capa, 'Capas')}
+    <h3 class="sec-title">Capa</h3>
+    ${segmento('flt-capa', [['Sin capa', 'Sin capa'], ['Con capa', 'Con capa'], ['Cualquiera', 'Cualquiera']], flt.capa, 'Capa')}
+    <div class="fila suelta"><span class="tx"><span class="nm">Solo disponibles</span></span>${sw('flt-solo-disp', flt.solo, '', 'Solo disponibles')}</div>
     <h3 class="sec-title">Estilo</h3>
-    <div class="grid2 bajo">
-      ${ESTILOS_FILTRO.map(e => opcion('flt-estilo', e.id, e.nombre, dibujoDe({ categoria: e.cat, nombre: e.nom, hex: e.hex }), flt.estilo === e.id)).join('')}
-    </div>
-    <div class="fila suelta"><span class="tx"><span class="nm">Solo disponibles</span></span>${sw('flt-solo-disp', flt.solo, '', 'Solo disponibles')}</div>`,
+    ${listaEstilos()}`,
     `<button type="button" class="btn prim" data-a="flt-aplicar">Aplicar filtros</button>`,
     `<button type="button" class="text-btn" data-a="flt-look-limpiar">Limpiar</button>`);
+}
+function listaEstilos() {
+  const cuenta = contarEstilos(az.modo === 'normal' ? PERSONAL : (az.cambio && COMBINADOS.length ? COMBINADOS : TRABAJO), az.modo);
+  const fila = (id, nombre, sub, ej, no) => `<button type="button" class="fila" data-a="flt-estilo" data-v="${id}" aria-pressed="${flt.estilo === id}" ${no ? 'disabled' : ''}>
+      ${ej}<span class="tx"><span class="nm">${esc(nombre)}</span>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</span>${flt.estilo === id ? ICO.check : ''}</button>`;
+  return `<div class="lista">${fila('', 'Cualquiera', '', '')}${ESTILOS.map(e =>
+    fila(e.id, e.nombre, cuenta[e.id] ? e.que : 'Sin looks con tus prendas disponibles', puntos(e.ej), !cuenta[e.id])).join('')}</div>`;
 }
 /* Mosaico con dibujo, nombre y paloma */
 function opcion(accion, v, nombre, arte, on, extra, clase) {
@@ -544,7 +554,7 @@ function opcion(accion, v, nombre, arte, on, extra, clase) {
 }
 
 function hojaElegirPrendaFija() {
-  const cats = flt.modo === 'trabajo' ? ['trabajo', 'capa', 'pantalon', 'zapatos'] : ['superior', 'capa', 'pantalon', 'zapatos'];
+  const cats = az.modo === 'trabajo' ? ['trabajo', 'capa', 'pantalon', 'zapatos'] : ['superior', 'capa', 'pantalon', 'zapatos'];
   const mias = D.prendas.filter(p => PID[p.id] === p && cats.includes(p.categoria) && (!flt.solo || laTengo(p.categoria, p.id)));
   abrirHoja('Elegir prenda fija', `
     <button type="button" class="prenda-band" data-a="flt-set-fija" data-id=""><span class="pb-art">${ICO.unlock}</span><i class="vr"></i><span class="tx"><span class="nm">Sin prenda fija</span><span class="sub">Combinar libremente</span></span></button>
@@ -783,15 +793,6 @@ function hojaGuardarLook(m, o) {
     `<button type="button" class="btn prim" data-a="confirmar-guardar-look" data-m="${m}" data-c="${esc(clave(o))}">${ICO.heart}Guardar en favoritos</button>`);
 }
 
-/* Hoja: estilo de combinación en OOTD */
-function hojaEstilo() {
-  const cuenta = contarEstilos(az.modo === 'normal' ? PERSONAL : (az.cambio && COMBINADOS.length ? COMBINADOS : TRABAJO), az.modo);
-  abrirHoja('Estilo', `<div class="lista">
-    <button type="button" class="fila" data-a="hoy-estilo-set" data-v="" aria-pressed="${!estiloHoy}"><span class="tx"><span class="nm">Cualquiera</span></span>${!estiloHoy ? ICO.check : ''}</button>
-    ${ESTILOS.map(e => `<button type="button" class="fila" data-a="hoy-estilo-set" data-v="${e.id}" aria-pressed="${estiloHoy === e.id}" ${cuenta[e.id] ? '' : 'disabled'}>
-      ${puntos(e.ej)}<span class="tx"><span class="nm">${esc(e.nombre)}</span><span class="sub">${cuenta[e.id] ? esc(e.que) : 'Sin looks con tus prendas disponibles'}</span></span>${estiloHoy === e.id ? ICO.check : ''}</button>`).join('')}</div>`);
-}
-
 /* Hoja: Cambiar una prenda individual desde OOTD o Armar */
 function hojaPieza(ctx, k) {
   const m = ctx === 'armar' ? modo : az.modo;
@@ -996,13 +997,20 @@ const ACC = {
     generarCarruselHoy(az.actual);
     render();
   },
-  'hoy-estilo'() { hojaEstilo(); },
-  'hoy-estilo-set'(el) {
-    estiloHoy = el.dataset.v;
-    guardarEstilos();
-    cerrarHoja();
-    sortear();
+  'hoy-quitar'(el) {
+    const k = el.dataset.v;
+    if (k === 'estilo') { estiloHoy = ''; guardarEstilos(); }
+    else if (k === 'capa') az.capa = reglaDe(pref.azar_capa);
+    else if (k === 'solo') ponerPref('solo_inventario', true);
+    else az.fijas = az.fijas.filter(x => x !== k);
+    az.nota = '';
+    /* Quitar un estilo o una prenda fija no invalida el look que ya ves: solo abre las opciones siguientes */
+    const cumple = az.actual && (k !== 'capa' || az.capa === 'Cualquiera' || conCapa(az.actual) === (az.capa === 'Con capa'));
+    if (cumple) generarCarruselHoy(az.actual); else sortear();
+    az.listo = true;
     render();
+    const b = document.querySelector('[data-a="hoy-filtros"]');
+    if (b) b.focus({ preventScroll: true });
   },
   'hoy-filtros'() { abrirFiltrosLook(); },
   'flt-look-limpiar'() {
@@ -1016,17 +1024,11 @@ const ACC = {
     flt.fijas = p ? [{ k: p.categoria, id: p.id }] : [];
     hojaFiltrosLook();
   },
-  'flt-modo'(el) {
-    flt.modo = el.dataset.v === 'trabajo' ? 'trabajo' : 'normal';
-    flt.fijas = flt.fijas.filter(f => f.k !== (flt.modo === 'trabajo' ? 'superior' : 'trabajo'));
-    hojaFiltrosLook();
-  },
   'flt-capa'(el) { flt.capa = el.dataset.v; hojaFiltrosLook(); },
   'flt-estilo'(el) { flt.estilo = el.dataset.v; hojaFiltrosLook(); },
   'flt-solo-disp'() { flt.solo = !flt.solo; hojaFiltrosLook(); },
   'flt-aplicar'() {
     if (si(pref.solo_inventario) !== flt.solo) ponerPref('solo_inventario', flt.solo);
-    if (az.modo !== flt.modo) { az.modo = flt.modo; az.actual = null; azVista = 'trabajo'; }
     az.capa = flt.capa;
     estiloHoy = flt.estilo;
     guardarEstilos();
@@ -1186,6 +1188,12 @@ const ACC = {
     } else {
       az.actual = conPieza(az.actual, k, id, fijasHoy(k));
       if (az.carrusel[az.idx]) az.carrusel[az.idx] = az.actual;
+      /* Poner una capa con «Sin capa» activo (o al revés) quita ese filtro, para que no se contradigan */
+      const regla = reglaDe(pref.azar_capa);
+      if (k === 'capa' && az.capa !== regla && az.capa !== 'Cualquiera' && conCapa(az.actual) !== (az.capa === 'Con capa')) {
+        toast('Se quitó el filtro «' + az.capa + '»');
+        az.capa = regla;
+      }
     }
     cerrarHoja();
     render();

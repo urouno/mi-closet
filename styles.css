@@ -296,17 +296,21 @@ body.sin-tabs .wrap { padding-bottom: calc(var(--sab) + 92px); }
 /* ============================================================
    OOTD
    ============================================================ */
-.tools { display: flex; align-items: center; margin-top: 4px; }
-.tools button { position: relative; flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; font-size: 15.5px; white-space: nowrap; }
-.tools button + button::before { content: ""; position: absolute; left: 0; top: 11px; bottom: 11px; width: 1px; background: var(--line2); }
-.tools .on { color: var(--acc); font-weight: 600; }
-.tools svg:last-child { width: 20px; height: 20px; }
+.tools { display: flex; align-items: center; gap: 14px; margin-top: 4px; }
+.tools > button { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15.5px; }
+/* Los filtros activos van en una sola línea que se desliza, para no empujar el look */
+.tools .activos { flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.tools .activos::-webkit-scrollbar { display: none; }
+.tools .chip { position: relative; flex: none; min-height: 44px; padding: 0 12px; background: none; white-space: nowrap; isolation: isolate; }
+.tools .chip::before { content: ""; position: absolute; inset: 5px 0; border-radius: 99px; background: var(--sel); z-index: -1; }
 .stage { position: relative; display: flex; justify-content: center; padding: 8px 0; }
 /* La figura crece con el espacio libre para que OOTD quepa en una pantalla */
 .stage .fig { --u: clamp(.8px, (100dvh - 446px - var(--sat) - var(--sab)) / 326, 1.35px); }
 .stage .con-candados { --u: clamp(.8px, (100dvh - 446px - var(--sat) - var(--sab)) / 326, 1.35px); position: relative; }
 .stage.hoy { touch-action: pan-y; }
 .corazon { position: absolute; right: -8px; top: 0; z-index: 8; margin: 0; }
+.mas-capa { position: absolute; left: 0; top: 0; z-index: 8; display: flex; align-items: center; gap: 5px; min-height: 44px; color: var(--acc); font-size: 15.5px; font-weight: 600; }
+.mas-capa svg { width: 18px; height: 18px; }
 .corazon svg { width: 32px; height: 32px; }
 .paso { position: absolute; top: 46%; z-index: 7; width: 44px; height: 52px; display: grid; place-items: center; color: var(--ink2); }
 .paso.izq { left: -10px; }
