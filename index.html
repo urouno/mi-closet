@@ -253,9 +253,7 @@ button.fila:active,.fila .abre:active{background:var(--well)}
 .fig .f-belt{top:calc(var(--u)*147);left:calc(var(--u)*35);z-index:3}
 .fig .f-capa{top:calc(var(--u)*26);left:calc(var(--u)*-4);z-index:4}
 .fig .f-reloj{top:calc(var(--u)*140);left:calc(var(--u)*138);z-index:5}
-.fig .f-sock{top:calc(var(--u)*293);left:calc(var(--u)*36);width:calc(var(--u)*88);height:calc(var(--u)*22);display:flex;justify-content:space-between}
-.fig .f-sock i{width:calc(var(--u)*20)}
-.fig .f-shoe{top:calc(var(--u)*302);z-index:3}
+.fig .f-shoe{top:calc(var(--u)*296);z-index:1} /* el borde del pantalón cae sobre el zapato */
 .lec+.lec{margin-top:10px}
 .lec .nm{margin-top:2px}
 
@@ -284,8 +282,12 @@ body.hoy .wrap{display:flex;flex-direction:column;min-height:calc(100dvh - env(s
 .nota-hoy{margin:8px 0 0}
 #espejo{flex:1;margin:0 -16px;border-radius:0;border-inline:0;padding:0 12px 0 10px}
 #espejo .cuerpo{flex-direction:column}
-#espejo .vista-sw{margin:8px 0 6px;max-width:150px}
-#espejo .vista-sw button{min-height:30px;font-size:12.5px}
+.pie-hoy{margin-top:8px}
+.pie-hoy .vista-sw{display:grid;max-width:none;margin:0}
+.pie-hoy .vista-sw button{min-height:34px;font-size:13.5px}
+.pie-hoy .vista-sw button::after{inset:-5px 0}
+/* En pantallas bajitas van en un solo renglón, para que quepan los otros outfits */
+@media (max-height:740px){.pie-hoy{display:flex;align-items:center;gap:8px}.pie-hoy .vista-sw{flex:none;width:128px}.pie-hoy .vista-sw button{font-size:12.5px}.pie-hoy .lec-linea{flex:1;min-width:0}}
 .lec-linea{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;align-items:center;gap:6px 10px;min-height:44px}
 .lec-linea::-webkit-scrollbar{display:none}
 .lec-linea>*{flex:none}
@@ -350,7 +352,7 @@ body.armar .wrap{display:flex;flex-direction:column;height:calc(100dvh - env(saf
 .riel-v>button>.dib{will-change:transform}
 .riel.r-arriba{--w:calc(var(--u)*150)}
 .riel.r-pantalon{--w:calc(var(--u)*118);margin-top:calc(var(--u)*-6)}
-.riel.r-zapatos{--w:calc(var(--u)*118);margin-top:calc(var(--u)*-2);padding-bottom:38px}
+.riel.r-zapatos{--w:calc(var(--u)*118);margin-top:calc(var(--u)*-7);padding-bottom:38px}
 .arm-capa,.arm-cinto,.arm-reloj{position:absolute;left:50%;pointer-events:none}
 .arm-capa{top:calc(var(--u)*26);z-index:3;transform:translateX(-50%)}
 .arm-cinto{top:calc(var(--u)*147);z-index:3;transform:translateX(-50%)}
@@ -2179,7 +2181,7 @@ function render(){
    había antes y solo se mueve lo nuevo: la pestaña a la que entras o las prendas que cambiaron. */
 let tabPintada = '', gesto = '';
 const vestido = {};
-const PARTES = [['accesorios', '.lentes,.f-reloj'], ['superior', '.f-top,.f-capa'], ['cinturon', '.f-belt'], ['pantalon', '.f-pant,.f-sock'], ['zapatos', '.f-shoe']];
+const PARTES = [['accesorios', '.lentes,.f-reloj'], ['superior', '.f-top,.f-capa'], ['cinturon', '.f-belt'], ['pantalon', '.f-pant'], ['zapatos', '.f-shoe']];
 function animar(){
   const cont = $('pantalla');
   if (tabPintada !== tab) { tabPintada = tab; cont.classList.remove('entra'); void cont.offsetWidth; cont.classList.add('entra'); }
@@ -2241,10 +2243,9 @@ function pintar(){
 }
 
 /* ---------- Pieza común: el outfit con su figura y sus prendas ---------- */
-function figura(top, capa, b, pa, z, a, invisibles){
-  const calcetin = !invisibles && pa ? `<i style="${fill(pa)}"></i>` : '';
-  return `<div class="fig" aria-hidden="true">${dibLentes(a)}${dib('top', top, 'f-top')}${dib('pant', pa, 'f-pant')}${dibCinto(b, a, 'f-belt')}${capa && hexOk(capa.hex) ? dib('capa', capa, 'f-capa') : ''}${dibReloj(a)}
-    <div class="f-sock">${calcetin}${calcetin}</div>${dib('zapatos', z, 'f-shoe')}</div>`;
+/* Los calcetines no se dibujan: por regla van del color del pantalón (o invisibles), y eso se dice en la hoja de los zapatos */
+function figura(top, capa, b, pa, z, a){
+  return `<div class="fig" aria-hidden="true">${dibLentes(a)}${dib('top', top, 'f-top')}${dib('pant', pa, 'f-pant')}${dibCinto(b, a, 'f-belt')}${capa && hexOk(capa.hex) ? dib('capa', capa, 'f-capa') : ''}${dibReloj(a)}${dib('zapatos', z, 'f-shoe')}</div>`;
 }
 /* Medidor: dónde cae el contraste del outfit (punto) frente al tuyo (marca «Tú») */
 function medidor(c){
@@ -2300,14 +2301,10 @@ function vistaOutfit(m, o, ctx){
   const g = k => o[k] ? IDX[k][o[k]] : null;
   const pa = g('pantalon'), z = g('zapatos'), b = g('cinturon'), ca = g('capa') || IDX.capa[SIN_CAPA], a = g('accesorios'), t = g('superior'), w = g('trabajo');
   if (!pa || !z || !b || !a || (m === 'normal' ? !t : !w)) return `<p class="txt2"><b>Outfit incompleto.</b> Usa una prenda que ya no existe en tu hoja.</p>`;
-  const fig = arriba => figura(arriba, ca, b, pa, z, a, !!R.invisibles[z.id]), dual = m === 'trabajo' && t;
+  const fig = arriba => figura(arriba, ca, b, pa, z, a), dual = m === 'trabajo' && t;
   const piezas = ordenPiezas(m, o).map(k => filaChica(ctx, m, o, k)).join('');
   if (ctx === 'hoy') {
-    const verCambio = dual && azVista === 'cambio';
-    const swVista = dual ? `<div class="vista-sw" role="group" aria-label="Momento del día">
-      <button type="button" data-a="az-vista" data-v="trabajo" aria-pressed="${!verCambio}">Trabajo</button>
-      <button type="button" data-a="az-vista" data-v="cambio" aria-pressed="${verCambio}">Después</button></div>` : '';
-    return `<section class="espejo" id="espejo" aria-label="Tu outfit"><div class="cuerpo">${swVista}${fig(m === 'normal' || verCambio ? t : w)}</div><div class="piezas ${dual ? 'siete' : ''}">${piezas}</div></section>${lecturaCorta(m, o, 'hoy')}`;
+    return `<section class="espejo" id="espejo" aria-label="Tu outfit"><div class="cuerpo">${fig(dual && azVista !== 'cambio' || !t ? w : t)}</div><div class="piezas ${dual ? 'siete' : ''}">${piezas}</div></section>`;
   }
   const dos = dual ? `<div class="duo"><figure><div class="escena">${fig(w)}</div><figcaption>En el trabajo</figcaption></figure><figure><div class="escena">${fig(t)}</div><figcaption>Después</figcaption></figure></div><div class="piezas mt1">${piezas}</div>`
     : `<div class="espejo fijo"><div class="cuerpo">${fig(m === 'normal' ? t : w)}</div><div class="piezas">${piezas}</div></div>`;
@@ -2399,6 +2396,13 @@ function unaCapa(o){
   const l = capasMias(); if (!conCapa(o) || l.length !== 1 || FUENTE.capa.filter(p => !p.fija).length < 2) return '';
   return `<button type="button" class="plan-bar" data-a="pieza" data-ctx="hoy" data-k="capa" style="width:100%"><span class="nm">Solo tienes 1 capa disponible. Activar otras</span>${FLECHA}</button>`;
 }
+/* Debajo de los outfits: el momento del día y cómo está combinado el que ves */
+function pieHoy(m, o){
+  const cambio = azVista === 'cambio';
+  return (m === 'trabajo' && o.superior ? `<div class="vista-sw" role="group" aria-label="Momento del día">
+      <button type="button" data-a="az-vista" data-v="trabajo" aria-pressed="${!cambio}">Trabajo</button>
+      <button type="button" data-a="az-vista" data-v="cambio" aria-pressed="${cambio}">Después</button></div>` : '') + lecturaCorta(m, o, 'hoy');
+}
 function vHoy(){
   /* La app puede quedarse abierta de un día para otro: al cambiar la fecha se vuelve a elegir */
   if (az.dia && az.dia !== hoy()) { az.listo = false; az.fijas = []; az.modo = pref.modo_inicial === 'Trabajo' ? 'trabajo' : 'normal'; }
@@ -2408,7 +2412,7 @@ function vHoy(){
     az.listo = true;
   }
   const m = az.modo, o = az.actual;
-  return cabeza() + (o ? `${vistaOutfit(m, o, 'hoy')}${az.nota ? `<p class="nota nota-hoy">${esc(az.nota)}</p>` : ''}${unaCapa(o)}${avisoPlan(m, o)}${htmlOtras()}`
+  return cabeza() + (o ? `${vistaOutfit(m, o, 'hoy')}${az.nota ? `<p class="nota nota-hoy">${esc(az.nota)}</p>` : ''}${unaCapa(o)}${avisoPlan(m, o)}${htmlOtras()}<div class="pie-hoy">${pieHoy(m, o)}</div>`
     : `<div class="vacio"><p class="h2">Sin outfits</p>${si(pref.solo_inventario) ? 'Ninguno sale con tus prendas disponibles.' : 'Aún no hay combinaciones.'}
         <button class="btn sec" type="button" data-a="tab" data-v="inventario">Marcar mis prendas</button></div>${avisoPlan(m, o)}`);
 }
@@ -2417,7 +2421,7 @@ function htmlOtras(){
   if (puestoHoy(az.modo, az.actual)) return '';
   const l = otrasHoy(); if (!l.length) return '';
   return `<section class="otras" id="otras"><h2 class="etq">O mejor uno de estos</h2><div class="fila-otras">${l.map((o, i) => { const g = k => o[k] ? IDX[k][o[k]] : null;
-    return `<button type="button" class="otra" data-a="az-otra" data-v="${i}" aria-label="${esc('Ver ' + nombreAuto(az.modo, o))}">${figura(g(caraVista()), g('capa'), g('cinturon'), g('pantalon'), g('zapatos'), g('accesorios'), !!R.invisibles[o.zapatos])}</button>`; }).join('')}</div></section>`;
+    return `<button type="button" class="otra" data-a="az-otra" data-v="${i}" aria-label="${esc('Ver ' + nombreAuto(az.modo, o))}">${figura(g(caraVista()), g('capa'), g('cinturon'), g('pantalon'), g('zapatos'), g('accesorios'))}</button>`; }).join('')}</div></section>`;
 }
 function ctxHoy(){
   const o = az.actual, fav = o && favDe(az.modo, o);
@@ -2533,9 +2537,9 @@ function ajustarPantalla(){
   }
   const es = $('espejo');
   if (es) {
-    const c = es.querySelector('.cuerpo'), sv = c.querySelector('.vista-sw'), mide = () => {
+    const c = es.querySelector('.cuerpo'), mide = () => {
       c.style.setProperty('--u', '.1px'); /* primero chica, para que no empuje el alto */
-      c.style.setProperty('--u', Math.max(.5, Math.min((es.clientHeight - 20 - (sv ? sv.offsetHeight + 14 : 0)) / 345, c.clientWidth / 164, 1.7)).toFixed(3) + 'px'); };
+      c.style.setProperty('--u', Math.max(.5, Math.min((es.clientHeight - 20) / 345, c.clientWidth / 164, 1.7)).toFixed(3) + 'px'); };
     const ot = $('otras'), sobra = () => $('pantalla').offsetHeight + (parseFloat(getComputedStyle(document.documentElement).paddingTop) || 0) > window.innerHeight + 1; /* offsetHeight no cuenta la animación de entrada, que al abrir la app hacía creer que no cabían */
     if (ot) { ot.hidden = false; c.style.setProperty('--u', '.1px'); ot.hidden = sobra(); }
     mide();
@@ -2583,8 +2587,7 @@ const PARTE_DE = { superior: 'f-top', trabajo: 'f-top', capa: 'f-capa', pantalon
 function laminas(m, o, falta){
   const g = k => o[k] ? IDX[k][o[k]] : null, pa = g('pantalon'), z = g('zapatos'), b = g('cinturon'), ca = g('capa'), a = g('accesorios'), t = g('superior'), w = g('trabajo');
   /* La prenda que ya no existe se dibuja punteada, en vez de dejar la lámina vacía */
-  const inv = !!(z && R.invisibles[z.id]);
-  const f = (arriba, k) => { const h = figura(arriba, ca, b, pa, z, a, inv); return falta && (k === falta || PARTE_DE[falta] !== 'f-top') ? h.replace(new RegExp(`\\b(${PARTE_DE[falta]})\\b(?=[ "])`, 'g'), '$1 ausente') : h; };
+  const f = (arriba, k) => { const h = figura(arriba, ca, b, pa, z, a); return falta && (k === falta || PARTE_DE[falta] !== 'f-top') ? h.replace(new RegExp(`\\b(${PARTE_DE[falta]})\\b(?=[ "])`, 'g'), '$1 ausente') : h; };
   return m === 'trabajo' ? f(w, 'trabajo') + (o.superior ? f(t, 'superior') : '') : f(t, 'superior');
 }
 const usos = f => Number(f.usos) || 0;
