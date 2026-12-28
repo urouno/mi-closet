@@ -463,7 +463,7 @@ function vHoy() {
 
   const dual = m === 'trabajo' && !!o.superior;
   const arribaK = dual && azVista === 'cambio' ? 'superior' : caraDe(m);
-  const fav = favDe(m, o), puesto = puestoHoy(m, o), esMan = esPlan(planM, m, o);
+  const fav = favDe(m, o), esMan = esPlan(planM, m, o);
   const c = contraste(o, arribaK), est = ESTILO[estiloDe(o, arribaK === 'superior' ? 'normal' : m)];
   const tieneCapa = conCapa(o) && !!o.capa;
   const candado = (k, y, borde) => {
@@ -492,12 +492,9 @@ function vHoy() {
     ${az.nota ? `<p class="lectura tenue">${esc(az.nota)}</p>` : ''}
     <div class="pair">
       <button type="button" data-a="abrir-armar">${ICO.hanger}<span>Armar</span></button>
-      <button type="button" data-a="abrir-comparar">${ICO.compare}<span>Comparar</span></button>
+      <button type="button" data-a="hoy-apartar-manana" aria-label="${esMan ? 'Para mañana: ya está apartado, ver' : 'Para mañana'}">${esMan ? ICO.calendarCheck : ICO.calendar}<span>Para mañana</span></button>
     </div>
-    ${puesto
-      ? `<button type="button" class="btn hecho" data-a="az-quitar-puesto" aria-label="Puesto hoy. Tocar para desmarcar">${ICO.check}Puesto hoy</button>`
-      : `<button type="button" class="btn prim" data-a="az-puesto">${ICO.check}Usar hoy</button>`}
-    <button type="button" class="btn-link" data-a="hoy-apartar-manana">${esMan ? ICO.calendarCheck : ICO.calendar}<span>${esMan ? 'Apartado para mañana' : 'Apartar para mañana'}</span></button>`;
+    <button type="button" class="btn prim" data-a="az-aleatorio">${ICO.shuffle}Aleatorio</button>`;
 }
 
 /* ============================================================
@@ -1069,18 +1066,11 @@ const ACC = {
     render();
     toast('Guardado en favoritos');
   },
-  'az-puesto'() {
-    if (!az.actual) return;
-    const r = ponerseHoy(az.modo, az.actual);
+  'az-aleatorio'() {
+    const antes = az.actual && claveVisual(az.actual);
+    sortear();
     render();
-    if (r) toast('Look marcado para hoy', 4000, { texto: 'Deshacer', fn() { deshacerPuesto(r); render(); } });
-  },
-  'az-quitar-puesto'() {
-    const e = puestoHoy(az.modo, az.actual);
-    if (!e) return;
-    deshacerPuesto({ e });
-    render();
-    toast('Desmarcado');
+    if (az.actual && claveVisual(az.actual) === antes) toast('No hay más looks con estos filtros');
   },
   'hoy-apartar-manana'() {
     if (!az.actual) return;
@@ -1114,7 +1104,6 @@ const ACC = {
 
   /* --- ARMAR Y COMPARAR --- */
   'abrir-armar'() { abrirEnArmar(az.modo, az.actual, az.fijas); },
-  'abrir-comparar'() { abrirComparar(az.modo, az.actual, az.fijas); },
   'armar-vista'(el) { armarVista = el.dataset.v === 'cambio' ? 'cambio' : 'trabajo'; render(); },
   'arm-step'(el) {
     const k = el.dataset.k, d = Number(el.dataset.v), ops = opcionesRiel(k);
