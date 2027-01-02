@@ -71,14 +71,15 @@ function cuandoFue(f) {
 
 /* Tema y color de acento: cada acento trae su versión para fondo oscuro */
 const ACENTOS_CURADOS = [
+  { hex: '#115747', claro: '#ACE7C4', nombre: 'Bosque' },
   { hex: '#8E1230', claro: '#F9AEBB', nombre: 'Vino' },
   { hex: '#A34624', claro: '#F2AE8C', nombre: 'Terracota' },
   { hex: '#44664C', claro: '#A9C9AE', nombre: 'Salvia' },
   { hex: '#1B6379', claro: '#83C4D6', nombre: 'Petróleo' },
   { hex: '#66479A', claro: '#CDB4EC', nombre: 'Lavanda' }
 ];
-const ACENTO_DEFAULT = '#8E1230';
-/* Los colores que la app traía de fábrica en versiones anteriores pasan al vino; los que elegiste tú se respetan */
+const ACENTO_DEFAULT = '#115747';
+/* Los colores que la app traía de fábrica en versiones anteriores pasan al verde bosque; los que elegiste tú se respetan */
 const acentoActual = () => hexOk(pref.color_app) && !/^#(1a1a1a|191817|007aff|1f564d)$/i.test(pref.color_app) ? pref.color_app.toUpperCase() : ACENTO_DEFAULT;
 
 let temaApp = ls.get(K.tema);
@@ -90,7 +91,7 @@ function aplicarTema(t, prueba) {
   if (temaApp === 'light' || temaApp === 'dark') r.setAttribute('data-theme', temaApp);
   else r.removeAttribute('data-theme');
   document.querySelectorAll('meta[name="theme-color"]').forEach(m => {
-    m.content = (temaApp === 'auto' ? /dark/.test(m.media) : temaApp === 'dark') ? '#260B11' : '#FEFBF6';
+    m.content = (temaApp === 'auto' ? /dark/.test(m.media) : temaApp === 'dark') ? '#101E1C' : '#F5F5EF';
   });
 }
 aplicarTema();
@@ -172,12 +173,12 @@ const metaContraste = () => {
 function aplicarColor(prueba) {
   const h = prueba || acentoActual(), cur = ACENTOS_CURADOS.find(a => mismoHex(a.hex, h));
   const Y = x => Math.pow((luz(x) + 16) / 116, 3);
-  const legible = x => (Y(x) + .05) / (Y('#341019') + .05) >= 4.5;
+  const legible = x => (Y(x) + .05) / (Y('#1C2E2B') + .05) >= 4.5;
   let t = .34, cl = cur ? cur.claro : mezclar(h, '#FFFFFF', t);
   while (!legible(cl) && t < 1) { t += .04; cl = mezclar(h, '#FFFFFF', Math.min(t, 1)); }
   /* Un acento propio muy claro se oscurece para que los botones y textos se lean sobre crema */
   let os = h, k = 0;
-  while (luz(os) > 48 && k < 1) { k += .06; os = mezclar(h, '#1A0508', Math.min(k, 1)); }
+  while (luz(os) > 48 && k < 1) { k += .06; os = mezclar(h, '#101E1C', Math.min(k, 1)); }
   const st = document.documentElement.style;
   st.setProperty('--accent', os);
   st.setProperty('--accent-claro', cl);
@@ -1291,7 +1292,7 @@ function crearDemoMenswear() {
       { clave: 'azar_contraste', valor: true, grupo: 'Preferencias', etiqueta: 'Priorizar mi contraste', tipo: 'si_no' },
       { clave: 'azar_solo_mi_contraste', valor: true, grupo: 'Preferencias', etiqueta: 'Solo mi contraste en OOTD', tipo: 'si_no' },
       { clave: 'modo_inicial', valor: 'Normal', grupo: 'Preferencias', etiqueta: 'Modo al abrir', tipo: 'lista', opciones: 'Normal|Trabajo' },
-      { clave: 'color_app', valor: '#8E1230', grupo: 'Preferencias', etiqueta: 'Color de acento', tipo: 'color' }
+      { clave: 'color_app', valor: ACENTO_DEFAULT, grupo: 'Preferencias', etiqueta: 'Color de acento', tipo: 'color' }
     ],
     favoritos: [
       { id: 'fav-1', fecha: hoy(), nombre: 'Vino y beige', modo: 'normal', nota: 'Para salir el sábado por café.', superior: 'sup-playera-vino-rayas', pantalon: 'pan-chino-beige', zapatos: 'zap-mocasin-cafe', cinturon: 'cin-cafe', capa: 'cap-cardigan-vino', accesorios: 'acc-carey-oro', usos: 3, ultimo_uso: hoy() },
