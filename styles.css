@@ -306,11 +306,55 @@ body.sin-tabs .wrap { padding-bottom: calc(var(--sab) + 92px); }
 .stage .fig, .fav-abrir .fig, .r-art .dib, .hero-prenda .dib {
   filter: drop-shadow(1px 5px 3px rgb(23 43 38 / 14%));
 }
+.pair.ootd-acciones { margin-top: 2px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.pair.ootd-acciones button { min-height: 44px; font-size: 15.5px; }
+.pair.ootd-acciones button + button::before { top: 11px; bottom: 11px; }
 .stage { position: relative; display: flex; justify-content: center; padding: 8px 0; }
 /* La figura crece con el espacio libre para que OOTD quepa en una pantalla */
 .stage .fig { --u: clamp(.8px, (100dvh - 446px - var(--sat) - var(--sab)) / 326, 1.35px); }
 .stage .con-candados { --u: clamp(.8px, (100dvh - 446px - var(--sat) - var(--sab)) / 326, 1.35px); position: relative; }
+.stage.hoy .fig, .stage.hoy .con-candados { --u: clamp(.74px, (100dvh - 540px - var(--sat) - var(--sab)) / 326, 1.2px); }
 .stage.hoy { touch-action: pan-y; }
+.ootd-piezas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.ootd-pieza {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 46px;
+  padding: 7px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.ootd-pieza:nth-child(odd) { border-right: 1px solid var(--line); }
+.ootd-pieza:nth-child(odd):last-child { grid-column: 1 / -1; border-right: 0; }
+.ootd-pieza:nth-last-child(1),
+.ootd-pieza:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
+.ootd-pieza:active { background: var(--soft); }
+.ootd-pieza .dot-c { width: 22px; height: 22px; --u: .55px; }
+.ootd-pieza .tx { flex: 1; min-width: 0; }
+.ootd-pieza .etq { display: flex; align-items: center; gap: 4px; font-size: 11.5px; line-height: 1.15; color: var(--ink3); }
+.ootd-pieza .etq svg { width: 12px; height: 12px; color: var(--acc); flex: none; }
+.ootd-pieza .nm {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-top: 1px;
+  font-size: 13.5px;
+  line-height: 1.2;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
 .corazon { position: absolute; right: -8px; top: 0; z-index: 8; margin: 0; }
 .mas-capa { position: absolute; left: 0; top: 0; z-index: 8; display: flex; align-items: center; gap: 5px; min-height: 44px; color: var(--acc); font-size: 15.5px; font-weight: 600; }
 .mas-capa svg { width: 18px; height: 18px; }
@@ -647,13 +691,16 @@ body.en-ootd:not(.bloq) .toast { bottom: auto; top: calc(var(--sat) + 8px); }
   .page-title { font-size: 31px; }
   .seg button { font-size: 14.5px; }
   .fam-grid i { width: 50px; height: 50px; }
+  .ootd-pieza { gap: 7px; padding: 6px 8px; }
+  .ootd-pieza .dot-c { width: 20px; height: 20px; }
+  .ootd-pieza .nm { font-size: 13px; }
 }
 /* Teléfonos bajos: todo un poco más compacto para que el botón principal quede a la vista */
 @media (max-height: 700px) and (max-width: 959px) {
   .topbar { min-height: 50px; }
   .stage { padding: 2px 0; }
-  .stage.hoy .fig, .stage.hoy .con-candados { --u: clamp(.72px, (100dvh - 446px - var(--sat) - var(--sab)) / 326, .8px); }
-  .stage.hoy ~ .pair button { min-height: 44px; }
+  .stage.hoy .fig, .stage.hoy .con-candados { --u: clamp(.68px, (100dvh - 540px - var(--sat) - var(--sab)) / 326, .78px); }
+  .ootd-pieza { min-height: 44px; padding: 5px 8px; }
   .stage.hoy ~ .btn { min-height: 46px; }
   .momento { margin: 2px 0; }
   .riel { --u: clamp(.66px, (100dvh - 432px - var(--sat) - var(--sab)) / 386, .8px); }

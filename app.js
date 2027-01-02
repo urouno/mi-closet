@@ -422,6 +422,31 @@ function filtrosActivos() {
   });
   return l;
 }
+function colorEstilo(p) {
+  if (!p || !hexOk(p.hex)) return '';
+  if (!estKey(p.estampado) && hexOk(p.hex2)) return `background:linear-gradient(135deg,${p.hex} 50%,${p.hex2} 50%)`;
+  return fill(p);
+}
+function piezasDeOotd(m, o, arribaK) {
+  const ks = [arribaK, 'capa', 'pantalon', 'zapatos', 'cinturon', 'accesorios']
+    .filter(k => { const p = pieza(o, k); return !!p && p.id !== SIN_CAPA; });
+  if (!ks.length) return '';
+  return `<section class="ootd-piezas" aria-label="Colores y prendas del look">${ks.map(k => {
+    const p = pieza(o, k);
+    const raw = nomCampo(m, k);
+    const etq = raw.charAt(0).toUpperCase() + raw.slice(1);
+    const baseNom = corto(p.nombre);
+    const nom = (k === 'cinturon' ? sinCategoria(baseNom) : baseNom) || etq;
+    const fija = az.fijas.includes(k);
+    return `<button type="button" class="ootd-pieza" data-a="pieza" data-ctx="hoy" data-k="${k}" aria-label="${esc(`${etq}: ${nom}${fija ? ', fija' : ''}. Tocar para cambiar`)}">
+      <i class="dot-c" style="${colorEstilo(p)}" aria-hidden="true"></i>
+      <span class="tx">
+        <span class="etq">${esc(etq)}${fija ? ICO.lock : ''}</span>
+        <span class="nm">${esc(nom)}</span>
+      </span>
+    </button>`;
+  }).join('')}</section>`;
+}
 function vHoy() {
   if (subVista === 'armar') return vArmar();
   if (subVista === 'comparar') return vComparar();
@@ -488,6 +513,10 @@ function vHoy() {
   const masCapa = !tieneCapa && FUENTE.capa.some(p => !p.fija && hay('capa', p.id));
 
   return arriba + `
+    <div class="pair ootd-acciones">
+      <button type="button" data-a="abrir-armar">${ICO.hanger}<span>Armar</span></button>
+      <button type="button" data-a="hoy-apartar-manana" aria-label="${esMan ? 'Para mañana: ya está apartado, ver' : 'Para mañana'}">${esMan ? ICO.calendarCheck : ICO.calendar}<span>Para mañana</span></button>
+    </div>
     ${listo ? `<button type="button" class="banner acc" data-a="fav-ver-listo" data-id="${esc(listo.id)}">${ICO.checkCircle}<span>«${esc(listo.nombre || 'Tu look')}» ya está listo</span>${ICO.chevRight}</button>` : ''}
     <section class="stage hoy" id="hoy-stage" aria-label="Look sugerido">
       <button type="button" class="ico corazon ${fav ? 'activo' : ''}" data-a="hoy-fav-abrir" aria-pressed="${!!fav}" aria-label="${fav ? 'Quitar de favoritos' : 'Guardar en favoritos'}">${fav ? ICO.heartFill : ICO.heart}</button>
@@ -505,10 +534,7 @@ function vHoy() {
     ${dual ? `<div class="momento">${segmento('az-vista', [['trabajo', 'Trabajo'], ['cambio', 'Después']], azVista, 'Momento del día')}</div>` : ''}
     <p class="lectura">${[est && esc(est.nombre), c && 'Contraste ' + c.nombre.toLowerCase()].filter(Boolean).join(' · ')}</p>
     ${az.nota ? `<p class="lectura tenue">${esc(az.nota)}</p>` : ''}
-    <div class="pair">
-      <button type="button" data-a="abrir-armar">${ICO.hanger}<span>Armar</span></button>
-      <button type="button" data-a="hoy-apartar-manana" aria-label="${esMan ? 'Para mañana: ya está apartado, ver' : 'Para mañana'}">${esMan ? ICO.calendarCheck : ICO.calendar}<span>Para mañana</span></button>
-    </div>
+    ${piezasDeOotd(m, o, arribaK)}
     <button type="button" class="btn prim" data-a="az-aleatorio">${ICO.shuffle}Aleatorio</button>`;
 }
 

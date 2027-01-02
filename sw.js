@@ -1,5 +1,5 @@
 /* Mi clóset: copia sin conexión (estrategia primero la red). */
-const CACHE = 'micloset-v50';
+const CACHE = 'micloset-v51';
 const BASICOS = ['./', 'index.html', 'styles.css', 'engine.js', 'views-wardrobe.js', 'app.js', 'fuentes/dm-serif.woff2', 'fuentes/dm-serif-italica.woff2', 'manifest.json', 'icono.png', 'icono-192.png', 'icono-512.png'];
 
 self.addEventListener('install', e => {
