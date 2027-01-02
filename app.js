@@ -481,14 +481,20 @@ function vHoy() {
   }
 
   const m = az.modo, o = az.actual;
-  const arriba = cabeza('OOTD', { der: outfitPlanM
-    ? `<button type="button" class="chip-dia" data-a="hoy-dia" data-v="manana">${ICO.calendarCheck}<span>Mañana</span></button>`
-    : '<span class="firma" aria-hidden="true">Mi clóset</span>' }) + `
-    ${segmento('hoy-modo', [['normal', 'Diario'], ['trabajo', 'Trabajo']], m, 'Modo del look')}
-    <div class="tools">
-      <button type="button" data-a="hoy-filtros">${ICO.sliders}<span>Filtros</span></button>
-      <div class="activos">${filtrosActivos().map(([v, t]) => `<button type="button" class="chip" data-a="hoy-quitar" data-v="${v}" aria-label="Quitar filtro: ${esc(t)}"><span>${esc(t)}</span>${ICO.x}</button>`).join('')}</div>
-    </div>`;
+  const activos = filtrosActivos();
+  const fav = o && favDe(m, o), esMan = o && esPlan(planM, m, o);
+  const arriba = `
+    <header class="topbar ootd-top">
+      <h1 class="page-title">OOTD</h1>
+      <div class="ootd-modo">${segmento('hoy-modo', [['normal', 'Diario'], ['trabajo', 'Trabajo']], m, 'Modo del look')}</div>
+      ${outfitPlanM ? `<button type="button" class="ico activo ootd-manana" data-a="hoy-dia" data-v="manana" aria-label="Ver look apartado para mañana">${ICO.calendarCheck}</button>` : ''}
+    </header>
+    <div class="ootd-bar">
+      <button type="button" class="${activos.length ? 'on' : ''}" data-a="hoy-filtros" aria-label="${activos.length ? `Filtros (${activos.length} activos)` : 'Filtros'}">${ICO.sliders}<span>Filtros</span>${activos.length ? `<b class="badge-n">${activos.length}</b>` : ''}</button>
+      ${o ? `<button type="button" data-a="abrir-armar">${ICO.hanger}<span>Armar</span></button>
+      <button type="button" class="${esMan ? 'on' : ''}" data-a="hoy-apartar-manana" aria-label="${esMan ? 'Para mañana: ya está apartado, ver' : 'Para mañana'}">${esMan ? ICO.calendarCheck : ICO.calendar}<span>Para mañana</span></button>` : ''}
+    </div>
+    ${activos.length ? `<div class="ootd-chips">${activos.map(([v, t]) => `<button type="button" class="chip" data-a="hoy-quitar" data-v="${v}" aria-label="Quitar filtro: ${esc(t)}"><span>${esc(t)}</span>${ICO.x}</button>`).join('')}</div>` : ''}`;
 
   if (!o) {
     return arriba + `<div class="vacio">${ICO.hanger}
@@ -500,7 +506,6 @@ function vHoy() {
 
   const dual = m === 'trabajo' && !!o.superior;
   const arribaK = dual && azVista === 'cambio' ? 'superior' : caraDe(m);
-  const fav = favDe(m, o), esMan = esPlan(planM, m, o);
   const c = contraste(o, arribaK), est = ESTILO[estiloDe(o, arribaK === 'superior' ? 'normal' : m)];
   const tieneCapa = conCapa(o) && !!o.capa;
   const candado = (k, y, borde) => {
@@ -512,11 +517,7 @@ function vHoy() {
   /* Sin capa puesta no hay prenda que tocar: este botón la agrega */
   const masCapa = !tieneCapa && FUENTE.capa.some(p => !p.fija && hay('capa', p.id));
 
-  return arriba + `
-    <div class="pair ootd-acciones">
-      <button type="button" data-a="abrir-armar">${ICO.hanger}<span>Armar</span></button>
-      <button type="button" data-a="hoy-apartar-manana" aria-label="${esMan ? 'Para mañana: ya está apartado, ver' : 'Para mañana'}">${esMan ? ICO.calendarCheck : ICO.calendar}<span>Para mañana</span></button>
-    </div>
+  return `<div class="ootd-vista">${arriba}
     ${listo ? `<button type="button" class="banner acc" data-a="fav-ver-listo" data-id="${esc(listo.id)}">${ICO.checkCircle}<span>«${esc(listo.nombre || 'Tu look')}» ya está listo</span>${ICO.chevRight}</button>` : ''}
     <section class="stage hoy" id="hoy-stage" aria-label="Look sugerido">
       <button type="button" class="ico corazon ${fav ? 'activo' : ''}" data-a="hoy-fav-abrir" aria-pressed="${!!fav}" aria-label="${fav ? 'Quitar de favoritos' : 'Guardar en favoritos'}">${fav ? ICO.heartFill : ICO.heart}</button>
@@ -525,7 +526,7 @@ function vHoy() {
       <div class="con-candados">
         ${figDe(m, o, { toca: 'hoy' }, arribaK)}
         ${tieneCapa ? candado('capa', 26, 158) : ''}
-        ${candado(arribaK, tieneCapa ? 78 : 56, tieneCapa ? 162 : 152)}
+        ${candado(arribaK, tieneCapa ? 92 : 58, tieneCapa ? 162 : 152)}
         ${candado('pantalon', 206, 132)}
         ${candado('zapatos', 306, 150)}
       </div>
@@ -535,7 +536,8 @@ function vHoy() {
     <p class="lectura">${[est && esc(est.nombre), c && 'Contraste ' + c.nombre.toLowerCase()].filter(Boolean).join(' · ')}</p>
     ${az.nota ? `<p class="lectura tenue">${esc(az.nota)}</p>` : ''}
     ${piezasDeOotd(m, o, arribaK)}
-    <button type="button" class="btn prim" data-a="az-aleatorio">${ICO.shuffle}Aleatorio</button>`;
+    <button type="button" class="btn prim" data-a="az-aleatorio">${ICO.shuffle}Aleatorio</button>
+  </div>`;
 }
 
 /* ============================================================

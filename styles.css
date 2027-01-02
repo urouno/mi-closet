@@ -296,25 +296,102 @@ body.sin-tabs .wrap { padding-bottom: calc(var(--sab) + 92px); }
 /* ============================================================
    OOTD
    ============================================================ */
-.tools { display: flex; align-items: center; gap: 14px; margin-top: 4px; }
-.tools > button { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15.5px; }
-/* Los filtros activos van en una sola línea que se desliza, para no empujar el look */
-.tools .activos { flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
-.tools .activos::-webkit-scrollbar { display: none; }
-.tools .chip { position: relative; flex: none; min-height: 44px; padding: 0 12px; background: none; white-space: nowrap; isolation: isolate; }
-.tools .chip::before { content: ""; position: absolute; inset: 5px 0; border-radius: 99px; background: var(--sel); z-index: -1; }
+body.en-ootd:has(.ootd-vista) .wrap {
+  padding-top: calc(var(--sat) + 2px);
+  padding-bottom: calc(var(--tabs) + 8px);
+}
+.ootd-vista {
+  display: flex;
+  flex-direction: column;
+  height: max(calc(100dvh - var(--sat) - var(--tabs) - 10px), 580px);
+}
+.topbar.ootd-top { min-height: 44px; gap: 8px; }
+.topbar.ootd-top .page-title { font-size: 29px; line-height: 1.05; }
+.ootd-modo { flex: none; }
+.ootd-modo .seg { border-radius: 11px; }
+.ootd-modo .seg button { position: relative; min-height: 34px; padding: 0 13px; border-radius: 10px; font-size: 14.5px; white-space: nowrap; }
+.ootd-modo .seg button + button::before { top: 9px; bottom: 9px; }
+.ootd-modo .seg button::after { content: ""; position: absolute; inset: -5px 0; }
+.ootd-manana { width: 38px; min-width: 38px; height: 38px; margin-right: -4px; }
+.ootd-manana svg { width: 23px; height: 23px; }
+.ootd-bar {
+  display: flex;
+  align-items: stretch;
+  margin-top: 2px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.ootd-bar button {
+  position: relative;
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 0 6px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.ootd-bar button:only-child { flex: none; justify-content: flex-start; padding-left: 0; }
+.ootd-bar button svg { width: 18px; height: 18px; }
+.ootd-bar button + button::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 1px; background: var(--line2); }
+.ootd-bar button.on { color: var(--acc); font-weight: 600; }
+.ootd-bar .badge-n {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: var(--acc);
+  color: var(--on-acc);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+.ootd-chips { display: flex; gap: 6px; padding: 4px 0 2px; overflow-x: auto; scrollbar-width: none; }
+.ootd-chips::-webkit-scrollbar { display: none; }
+.ootd-chips .chip { position: relative; flex: none; min-height: 28px; padding: 0 10px; font-size: 13px; white-space: nowrap; }
+.ootd-chips .chip::after { content: ""; position: absolute; inset: -6px 0; }
 .stage .fig, .fav-abrir .fig, .r-art .dib, .hero-prenda .dib {
   filter: drop-shadow(1px 5px 3px rgb(23 43 38 / 14%));
 }
-.pair.ootd-acciones { margin-top: 2px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.pair.ootd-acciones button { min-height: 44px; font-size: 15.5px; }
-.pair.ootd-acciones button + button::before { top: 11px; bottom: 11px; }
 .stage { position: relative; display: flex; justify-content: center; padding: 8px 0; }
 /* La figura crece con el espacio libre para que OOTD quepa en una pantalla */
 .stage .fig { --u: clamp(.8px, (100dvh - 446px - var(--sat) - var(--sab)) / 326, 1.35px); }
 .stage .con-candados { --u: clamp(.8px, (100dvh - 446px - var(--sat) - var(--sab)) / 326, 1.35px); position: relative; }
-.stage.hoy .fig, .stage.hoy .con-candados { --u: clamp(.74px, (100dvh - 540px - var(--sat) - var(--sab)) / 326, 1.2px); }
 .stage.hoy { touch-action: pan-y; }
+.ootd-vista .banner { min-height: 38px; padding: 5px 12px; margin: 4px 0 0; font-size: 14px; }
+.ootd-vista .stage.hoy {
+  flex: 1 1 0;
+  min-height: 170px;
+  width: 100%;
+  align-items: center;
+  padding: 2px 0;
+  container-type: size;
+}
+.ootd-vista .stage.hoy .fig,
+.ootd-vista .stage.hoy .con-candados {
+  --u: clamp(.64px, (100dvh - 440px - var(--sat) - var(--sab)) / 326, 1.15px);
+}
+@supports (height: 1cqh) {
+  .ootd-vista .stage.hoy .fig,
+  .ootd-vista .stage.hoy .con-candados {
+    --u: clamp(.54px, min((100cqh - 8px) / 326, (50cqw - 70px) / 86), 1.15px);
+  }
+}
+.ootd-vista .corazon { width: 40px; min-width: 40px; height: 40px; }
+.ootd-vista .corazon svg { width: 28px; height: 28px; }
+.ootd-vista .mas-capa { min-height: 38px; font-size: 14.5px; }
+.ootd-vista .momento { margin: 2px 0; }
+.ootd-vista .momento .seg { width: 196px; border-radius: 11px; }
+.ootd-vista .momento .seg button { min-height: 30px; font-size: 13.5px; border-radius: 10px; }
+.ootd-vista .momento .seg button + button::before { top: 8px; bottom: 8px; }
+.ootd-vista .momento .seg button::after { inset: -7px 0; }
+.ootd-vista .lectura { font-size: 13.5px; line-height: 1.25; padding: 2px 0; }
+.ootd-vista .ootd-piezas { margin-top: 4px; }
+.ootd-vista > .btn.prim { min-height: 46px; margin-top: 8px; font-size: 17px; }
 .ootd-piezas {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -689,18 +766,27 @@ body.en-ootd:not(.bloq) .toast { bottom: auto; top: calc(var(--sat) + 8px); }
 /* Teléfonos angostos */
 @media (max-width: 374px) {
   .page-title { font-size: 31px; }
+  .topbar.ootd-top .page-title { font-size: 26px; }
+  .ootd-modo .seg button { padding: 0 10px; font-size: 13.5px; }
+  .ootd-bar button { font-size: 13px; gap: 4px; }
+  .ootd-bar button svg { width: 16px; height: 16px; }
   .seg button { font-size: 14.5px; }
   .fam-grid i { width: 50px; height: 50px; }
   .ootd-pieza { gap: 7px; padding: 6px 8px; }
   .ootd-pieza .dot-c { width: 20px; height: 20px; }
   .ootd-pieza .nm { font-size: 13px; }
 }
+@media (max-height: 720px) and (max-width: 959px) {
+  .ootd-vista .lock { width: 30px; height: 30px; margin-top: -15px; }
+  .ootd-vista .lock::after { inset: -7px; }
+  .ootd-vista .lock svg { width: 15px; height: 15px; }
+}
 /* Teléfonos bajos: todo un poco más compacto para que el botón principal quede a la vista */
 @media (max-height: 700px) and (max-width: 959px) {
   .topbar { min-height: 50px; }
   .stage { padding: 2px 0; }
-  .stage.hoy .fig, .stage.hoy .con-candados { --u: clamp(.68px, (100dvh - 540px - var(--sat) - var(--sab)) / 326, .78px); }
   .ootd-pieza { min-height: 44px; padding: 5px 8px; }
+  .ootd-vista > .btn.prim { min-height: 44px; margin-top: 6px; }
   .stage.hoy ~ .btn { min-height: 46px; }
   .momento { margin: 2px 0; }
   .riel { --u: clamp(.66px, (100dvh - 432px - var(--sat) - var(--sab)) / 386, .8px); }
@@ -716,6 +802,8 @@ body.en-ootd:not(.bloq) .toast { bottom: auto; top: calc(var(--sat) + 8px); }
   .tabs button { flex-direction: row; justify-content: flex-start; gap: 13px; min-height: 48px; padding: 0 12px; border-radius: 12px; font-size: 16px; }
   .tabs [aria-current="page"] { background: var(--soft); }
   .wrap { padding-top: 18px; }
+  body.en-ootd:has(.ootd-vista) .wrap { padding-top: 14px; padding-bottom: 18px; }
+  .ootd-vista { height: max(calc(100dvh - 32px), 620px); }
   .sticky-cta, body.sin-tabs .sticky-cta { left: var(--lado); bottom: 0; padding-bottom: 18px; }
   .hoja { inset: 0; margin: auto; max-width: 520px; height: fit-content; max-height: 90dvh; border-radius: 22px; }
   .hoja.sube { animation: aparece .2s; }
