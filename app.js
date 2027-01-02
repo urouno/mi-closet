@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================
-   MI CLÓSET — PANTALLAS Hoy, ARMAR, COMPARAR, FAVORITOS + REPARAR
+   MI CLÓSET — PANTALLAS OOTD, ARMAR, COMPARAR, FAVORITOS + REPARAR
    + GESTIÓN DE ESTADO, HOJAS MODALES, ACCIONES Y ARRANQUE
    ============================================================ */
 
@@ -54,6 +54,7 @@ function recordar(o) {
 
 /* Estado de Favoritos */
 let favBuscar = '';
+let favBuscando = false;
 let favFiltro = 'todos'; // 'todos' | 'listos' | 'reparar'
 let favModo = '';        // '' | 'normal' | 'trabajo'
 let favOrden = 'recientes'; // 'recientes' | 'usados'
@@ -80,11 +81,13 @@ let aparDraft = null;    // { tema, accent, antes } mientras pruebas la aparienc
 const subir = () => window.scrollTo(0, 0);
 /* Al abrir un detalle se recuerda dónde ibas; la flecha de regreso te deja en el mismo lugar */
 const lugares = {};
-const guardarLugar = () => { lugares[tab + '|' + subVista] = window.scrollY; };
+const rieles = () => [...document.querySelectorAll('#pantalla .rack-scroll')];
+const guardarLugar = () => { lugares[tab + '|' + subVista] = { y: window.scrollY, x: rieles().map(e => e.scrollLeft) }; };
 function volverALugar() {
-  const lugar = tab + '|' + subVista;
-  window.scrollTo(0, lugares[lugar] || 0);
-  delete lugares[lugar];
+  const l = lugares[tab + '|' + subVista];
+  delete lugares[tab + '|' + subVista];
+  window.scrollTo(0, l ? l.y : 0);
+  if (l) rieles().forEach((e, i) => { e.scrollLeft = l.x[i] || 0; });
 }
 const nomCat = k => CAT[k] ? CAT[k].nombre : ({ superior: 'Parte superior', capa: 'Capas', pantalon: 'Pantalones', zapatos: 'Calzado', cinturon: 'Cinturones', accesorios: 'Accesorios', trabajo: 'Trabajo' }[k] || k);
 const etiquetaDe = (m, k) => k === 'trabajo' ? 'Playera de trabajo' : k === 'superior' && m === 'trabajo' ? 'Playera de cambio' : nomCat(k);
@@ -104,7 +107,8 @@ function nombreAuto(m, o) {
   return (m === 'trabajo' ? 'Trabajo ' + corto(arriba.nombre).toLowerCase() : corto(arriba.nombre)) + ' y ' + corto(pa.nombre).toLowerCase();
 }
 
-function coloresDeOutfit(m, o, cara = caraDe(m)) {
+function coloresDeOutfit(m, o) {
+  const cara = caraDe(m);
   const ks = [cara, o.capa && o.capa !== SIN_CAPA ? 'capa' : null, 'pantalon', 'zapatos'].filter(Boolean);
   const out = [];
   ks.forEach(k => {
@@ -166,7 +170,7 @@ function guardarPlan(e) {
 }
 
 /* ============================================================
-   LÓGICA DE Hoy Y ARMAR
+   LÓGICA DE OOTD Y ARMAR
    ============================================================ */
 function sincronizarAzar() {
   az.cambio = prefSi('trabajo_con_cambio');
@@ -386,10 +390,7 @@ function cabeza(titulo, o) {
   const x = o || {};
   return `<header class="topbar ${x.clase || ''}">
     ${x.a ? `<button type="button" class="back-btn" data-a="${x.a}" data-v="${x.v || ''}" aria-label="Volver">${ICO.chevLeft}</button>` : ''}
-    <div class="titulo-vista">
-      <span class="ruta">Mi clóset / ${tab === 'hoy' ? 'Hoy' : tab}</span>
-      <h1 class="page-title">${esc(titulo)}</h1>
-    </div>
+    <h1 class="page-title">${esc(titulo)}</h1>
     ${x.der || ''}
   </header>`;
 }
@@ -405,20 +406,22 @@ const filaEditable = (etq, valor, vacio, id) => `<button type="button" class="fi
   <span class="tx"><span class="etq">${etq}</span><span class="nm ${valor ? '' : 'tenue'}">${esc(valor || vacio)}</span></span>${ICO.pencil}</button>`;
 
 /* ============================================================
-   PANTALLA 1: Hoy (Y LOOK RESERVADO PARA MAÑANA)
+   PANTALLA 1: OOTD (Y LOOK RESERVADO PARA MAÑANA)
    ============================================================ */
+/* Filtros distintos a los de siempre. Las prendas fijas se ven en su candado; aquí solo salen las que no lo tienen a la vista */
 function filtrosActivos() {
   const l = [], o = az.actual, m = az.modo;
   if (estiloHoy) l.push(['estilo', ESTILO[estiloHoy].nombre]);
-  if (az.capa !== reglaDe(pref.azar_capa)) l.push(['regla-capa', az.capa === 'Cualquiera' ? 'Con o sin capa' : az.capa]);
+  if (az.capa !== reglaDe(pref.azar_capa)) l.push(['capa', az.capa === 'Cualquiera' ? 'Con o sin capa' : az.capa]);
   if (!si(pref.solo_inventario)) l.push(['solo', 'Incluye no disponibles']);
-  az.fijas.filter(k => o && o[k]).forEach(k => {
-    const t = k === 'capa' && !conCapa(o) ? 'sin capa' : nomCampo(m, k);
+  const cara = m === 'trabajo' && o && o.superior && azVista === 'cambio' ? 'superior' : caraDe(m);
+  const conCandado = [cara, 'pantalon', 'zapatos'].concat(conCapa(o) ? 'capa' : []);
+  az.fijas.filter(k => o && o[k] && !conCandado.includes(k)).forEach(k => {
+    const t = k === 'capa' ? 'sin capa' : nomCampo(m, k);
     l.push([k, 'Fijo: ' + t]);
   });
   return l;
 }
-let verPiezas = false;
 function vHoy() {
   if (subVista === 'armar') return vArmar();
   if (subVista === 'comparar') return vComparar();
@@ -440,33 +443,33 @@ function vHoy() {
 
   if (hoyDia === 'manana') {
     const m = planM.m, o = outfitPlanM, fav = favDe(m, o);
-    return cabeza('Para mañana', { der: `<button type="button" class="ico ${fav ? 'activo' : ''}" data-a="hoy-fav-manana" aria-label="${fav ? 'Quitar de favoritos' : 'Guardar en favoritos'}">${fav ? ICO.heartFill : ICO.heart}</button>` }) + `
-      ${segmento('hoy-dia', [['hoy', 'Hoy'], ['manana', 'Mañana']], 'manana', 'Día')}
+    return cabeza('Mi look', { der: `<button type="button" class="ico ${fav ? 'activo' : ''}" data-a="hoy-fav-manana" aria-label="${fav ? 'Quitar de favoritos' : 'Guardar en favoritos'}">${fav ? ICO.heartFill : ICO.heart}</button>` }) + `
+      ${segmento('hoy-dia', [['hoy', 'OOTD'], ['manana', 'Mañana']], 'manana', 'Día')}
       <p class="aviso-linea">${ICO.calendarCheck}<span>Apartado para mañana</span></p>
-      <div class="dos-paneles"><div><section class="stage">${figDe(m, o)}</section>
-      </div><div><div class="pair">
+      <section class="stage">${figDe(m, o)}</section>
+      <div class="pair">
         <button type="button" data-a="manana-editar">${ICO.pencil}<span>Editar</span></button>
         <button type="button" data-a="manana-cambiar">${ICO.refresh}<span>Cambiar</span></button>
       </div>
       <button type="button" class="btn ${fav ? 'hecho' : 'prim'}" data-a="hoy-fav-manana">${fav ? ICO.check + 'Guardado en favoritos' : 'Guardar en favoritos'}</button>
-      <button type="button" class="btn-link" data-a="quitar-plan">Quitar reserva</button></div></div>`;
+      <button type="button" class="btn-link" data-a="quitar-plan">Quitar reserva</button>`;
   }
 
   const m = az.modo, o = az.actual;
-  const filtros = filtrosActivos();
-  const arriba = cabeza(m === 'trabajo' ? 'Día de trabajo' : 'Tu look de hoy', { der: `
-    ${outfitPlanM ? `<button type="button" class="ico activo" data-a="hoy-dia" data-v="manana" aria-label="Ver mañana">${ICO.calendarCheck}</button>` : ''}
-    <button type="button" class="ico" data-a="hoy-filtros" aria-label="Filtros del look">${ICO.sliders}</button>` });
-  const modos = segmento('hoy-modo', [['normal', 'Diario'], ['trabajo', 'Trabajo']], m, 'Modo del look');
-  const chips = filtros.length ? `<div class="chips">${filtros.map(([v, t]) =>
-    `<button type="button" class="chip" data-a="hoy-quitar" data-v="${v}" aria-label="Quitar filtro: ${esc(t)}">${esc(t)}${ICO.x}</button>`).join('')}</div>` : '';
+  const arriba = cabeza('OOTD', { der: outfitPlanM
+    ? `<button type="button" class="chip-dia" data-a="hoy-dia" data-v="manana">${ICO.calendarCheck}<span>Mañana</span></button>`
+    : '<span class="firma" aria-hidden="true">Mi clóset</span>' }) + `
+    ${segmento('hoy-modo', [['normal', 'Diario'], ['trabajo', 'Trabajo']], m, 'Modo del look')}
+    <div class="tools">
+      <button type="button" data-a="hoy-filtros">${ICO.sliders}<span>Filtros</span></button>
+      <div class="activos">${filtrosActivos().map(([v, t]) => `<button type="button" class="chip" data-a="hoy-quitar" data-v="${v}" aria-label="Quitar filtro: ${esc(t)}"><span>${esc(t)}</span>${ICO.x}</button>`).join('')}</div>
+    </div>`;
 
   if (!o) {
-    return arriba + modos + chips + `<div class="vacio">${ICO.hanger}
+    return arriba + `<div class="vacio">${ICO.hanger}
         <p class="sub-title">Sin combinaciones disponibles</p>
         <p class="txt2">Ajusta tus filtros o marca más prendas como disponibles en tu inventario.</p>
-        <button type="button" class="btn prim" data-a="hoy-filtros">Ajustar filtros</button>
-        <button type="button" class="btn sec" data-a="tab" data-v="inventario">Ir al inventario</button>
+        <button type="button" class="btn prim" data-a="tab" data-v="inventario">Ir al inventario</button>
       </div>`;
   }
 
@@ -475,53 +478,38 @@ function vHoy() {
   const fav = favDe(m, o), esMan = esPlan(planM, m, o);
   const c = contraste(o, arribaK), est = ESTILO[estiloDe(o, arribaK === 'superior' ? 'normal' : m)];
   const tieneCapa = conCapa(o) && !!o.capa;
-  const piezas = [arribaK, 'capa', 'pantalon', 'zapatos', 'cinturon', 'accesorios']
-    .filter(k => pieza(o, k) && o[k] !== SIN_CAPA);
-  const prendas = piezas.map(k => {
-    const p = pieza(o, k), fija = az.fijas.includes(k);
-    return `<div class="pieza-fila">
-      <button type="button" class="fila" data-a="pieza" data-ctx="hoy" data-k="${k}">
-        <span class="mini-prenda">${dibujoDe(p)}</span>
-        <span class="tx"><span class="nm">${esc(corto(p.nombre))}</span>
-          <span class="sub">${esc(fija ? 'Fija' : corteGuardado(p) || etiquetaDe(m, k))}</span></span>${ICO.chevRight}
-      </button>
-      <button type="button" class="ico" data-a="hoy-fijar" data-k="${k}" aria-pressed="${fija}" aria-label="${fija ? 'Soltar' : 'Fijar'} ${esc(nomCampo(m, k))}">${fija ? ICO.lock : ICO.unlock}</button>
-    </div>`;
-  }).join('');
+  const candado = (k, y, borde) => {
+    if (!o[k]) return '';
+    const on = az.fijas.includes(k);
+    return `<button type="button" class="lock" style="--y:${y};--b:${borde}" data-a="hoy-fijar" data-k="${k}" aria-pressed="${on}" aria-label="${on ? 'Soltar' : 'Fijar'} ${esc(nomCampo(m, k))}">${on ? ICO.lock : ICO.unlock}</button>`;
+  };
   const listo = favEnEspera();
   /* Sin capa puesta no hay prenda que tocar: este botón la agrega */
   const masCapa = !tieneCapa && FUENTE.capa.some(p => !p.fija && hay('capa', p.id));
 
   return arriba + `
-    <div class="dos-paneles"><div>
-    ${modos}${chips}
     ${listo ? `<button type="button" class="banner acc" data-a="fav-ver-listo" data-id="${esc(listo.id)}">${ICO.checkCircle}<span>«${esc(listo.nombre || 'Tu look')}» ya está listo</span>${ICO.chevRight}</button>` : ''}
     <section class="stage hoy" id="hoy-stage" aria-label="Look sugerido">
       <button type="button" class="ico corazon ${fav ? 'activo' : ''}" data-a="hoy-fav-abrir" aria-pressed="${!!fav}" aria-label="${fav ? 'Quitar de favoritos' : 'Guardar en favoritos'}">${fav ? ICO.heartFill : ICO.heart}</button>
       ${masCapa ? `<button type="button" class="mas-capa" data-a="pieza" data-ctx="hoy" data-k="capa" aria-label="Agregar una capa">${ICO.plus}<span>Capa</span></button>` : ''}
       <button type="button" class="paso izq" data-a="hoy-paso" data-v="-1" aria-label="Look anterior">${ICO.chevLeft}</button>
-      ${figDe(m, o, { toca: 'hoy' }, arribaK)}
-      ${az.carrusel.length > 1 ? `<span class="indicadores" aria-hidden="true">${az.carrusel.map((_, i) =>
-        `<i class="${i === az.idx ? 'actual' : ''}"></i>`).join('')}</span>` : ''}
+      <div class="con-candados">
+        ${figDe(m, o, { toca: 'hoy' }, arribaK)}
+        ${tieneCapa ? candado('capa', 26, 158) : ''}
+        ${candado(arribaK, tieneCapa ? 78 : 56, tieneCapa ? 162 : 152)}
+        ${candado('pantalon', 206, 132)}
+        ${candado('zapatos', 306, 150)}
+      </div>
       <button type="button" class="paso der" data-a="hoy-paso" data-v="1" aria-label="Siguiente look">${ICO.chevRight}</button>
     </section>
     ${dual ? `<div class="momento">${segmento('az-vista', [['trabajo', 'Trabajo'], ['cambio', 'Después']], azVista, 'Momento del día')}</div>` : ''}
-    </div><div>
-    <div class="resumen-look"><div>
-      <h2>${est ? esc(est.nombre) : 'Tu combinación'}</h2>
-      ${c ? `<p class="nota">Contraste ${esc(c.nombre.toLowerCase())}</p>` : ''}
-    </div>${puntos(coloresDeOutfit(m, o, arribaK))}</div>
+    <p class="lectura">${[est && esc(est.nombre), c && 'Contraste ' + c.nombre.toLowerCase()].filter(Boolean).join(' · ')}</p>
     ${az.nota ? `<p class="lectura tenue">${esc(az.nota)}</p>` : ''}
-    <button type="button" class="fila desplegar" data-a="ver-piezas" aria-controls="piezas-hoy" aria-expanded="${verPiezas}">
-      <span class="tx"><span class="nm">${verPiezas ? 'Ocultar' : 'Ver'} las ${piezas.length} piezas</span><span class="sub">Cambiar o fijar una prenda</span></span>${ICO.chevDown}
-    </button>
-    <div id="piezas-hoy" class="${verPiezas ? 'abierto' : ''}">${prendas}</div>
-    <button type="button" class="btn prim" data-a="az-aleatorio">${ICO.shuffle}Probar otro look</button>
     <div class="pair">
       <button type="button" data-a="abrir-armar">${ICO.hanger}<span>Armar</span></button>
       <button type="button" data-a="hoy-apartar-manana" aria-label="${esMan ? 'Para mañana: ya está apartado, ver' : 'Para mañana'}">${esMan ? ICO.calendarCheck : ICO.calendar}<span>Para mañana</span></button>
     </div>
-    </div></div>`;
+    <button type="button" class="btn prim" data-a="az-aleatorio">${ICO.shuffle}Aleatorio</button>`;
 }
 
 /* ============================================================
@@ -612,8 +600,8 @@ function vArmar() {
 
   return top + `
     ${modo === 'trabajo' ? `<div class="momento">${segmento('armar-vista', [['trabajo', 'Trabajo'], ['cambio', 'Después']], armarVista, 'Momento del día')}</div>` : ''}
-    <div class="dos-paneles"><div><section class="rieles" aria-label="Probador">${riel(arribaK, 'r-top')}${riel('pantalon', 'r-pant')}${riel('zapatos', 'r-shoe')}</section>
-    </div><div><div class="extras">
+    <section class="rieles" aria-label="Probador">${riel(arribaK, 'r-top')}${riel('pantalon', 'r-pant')}${riel('zapatos', 'r-shoe')}</section>
+    <div class="extras">
       ${[['capa', 'Capa'], ['cinturon', 'Cinturón'], ['accesorios', 'Accesorios']].map(([k, lbl]) => {
         const p = pieza(o, k);
         return `<button type="button" data-a="pieza" data-ctx="armar" data-k="${k}"><i class="dot-c" style="${p && hexOk(p.hex) ? fill(p) : ''}"></i><span class="tx"><span class="etq">${lbl}</span><span class="nm">${p ? esc(p.id === SIN_CAPA ? 'Sin capa' : k === 'cinturon' ? sinCategoria(corto(p.nombre)) : corto(p.nombre)) : 'Elegir'}</span></span></button>`;
@@ -628,8 +616,8 @@ function vArmar() {
       : `<button type="button" class="btn ${fav ? 'hecho' : 'prim'}" data-a="armar-guardar">${fav ? ICO.check + 'Guardado en favoritos' : 'Guardar look'}</button>`}
     <div class="pair sin-linea">
       <button type="button" data-a="arm-comparar">${ICO.compare}<span>Comparar</span></button>
-      <button type="button" data-a="arm-usar">${ICO.star}<span>Usar hoy</span></button>
-    </div></div></div>`;
+      <button type="button" data-a="arm-usar">${ICO.star}<span>Usar en OOTD</span></button>
+    </div>`;
 }
 
 /* ============================================================
@@ -647,7 +635,6 @@ function vComparar() {
   };
   return cabeza('Comparar', { a: 'cmp-volver' }) + `
     ${fijas.length ? `<p class="aviso-linea neutro">${ICO.lock}<span>${fijas.length === 1 ? esc(fijas[0].id === SIN_CAPA ? 'Sin capa' : corto(fijas[0].nombre)) + ' · prenda fija' : plural(fijas.length, 'prenda fija', 'prendas fijas')}</span></p>` : ''}
-    <p class="nota">Cambios en B · ${CAMPOS.filter(k => cmp.a[k] !== cmp.b[k]).map(k => esc(nomCampo(m, k))).join(', ')}</p>
     <div class="cmp-grid">${lado('a', cmp.a)}${lado('b', cmp.b)}</div>
     <button type="button" class="btn prim" data-a="cmp-elegir">Elegir look ${cmp.sel.toUpperCase()}</button>
     <button type="button" class="btn soft" data-a="cmp-otra">${ICO.shuffle}Ver otra opción</button>`;
@@ -691,16 +678,16 @@ function listaFavoritos() {
   if (favOrden === 'usados') lista.sort((a, b) => usos(b) - usos(a));
   const hayFavs = !!(D.favoritos || []).length;
   if (!lista.length) return `<div class="vacio">${ICO.heart}<p class="sub-title">${hayFavs ? (favFiltro === 'reparar' && !q ? 'Nada por reparar' : 'Sin resultados') : 'Aún no tienes favoritos'}</p>
-    <p class="txt2">${hayFavs ? (favFiltro === 'reparar' && !q ? 'Todos tus looks están listos para usarse.' : 'Prueba con otra búsqueda o cambia el filtro.') : 'Guarda tus combinaciones con el corazón en Hoy o en Armar.'}</p>
-    ${hayFavs ? '' : '<button type="button" class="btn prim" data-a="tab" data-v="hoy">Ir a Hoy</button>'}</div>`;
+    <p class="txt2">${hayFavs ? (favFiltro === 'reparar' && !q ? 'Todos tus looks están listos para usarse.' : 'Prueba con otra búsqueda o cambia el filtro.') : 'Guarda tus combinaciones con el corazón en OOTD o en Armar.'}</p>
+    ${hayFavs ? '' : '<button type="button" class="btn prim" data-a="tab" data-v="hoy">Ir a OOTD</button>'}</div>`;
   return `<div class="fav-grid">${lista.map(f => {
     const o = outfitDeFav(f), faltas = faltasDe(o), x = faltas[0];
     const estado = !x ? `<span class="est ok">${ICO.okFill}Listo</span>`
-      : faltas.length === 1 && x.tipo === 'lavado' ? `<span class="est warn">${ICO.washer}<em>${esc(corto(x.p.nombre))} en lavado</em></span>`
+      : faltas.length === 1 && x.tipo === 'lavado' ? `<span class="est warn">${ICO.washer}<em>En lavado</em></span>`
       : `<span class="est warn">${ICO.alert}<em>${faltas.length === 1 ? 'Falta 1 prenda' : 'Faltan ' + faltas.length + ' prendas'}</em></span>`;
     return `<article class="fav-card">
       <button type="button" class="fav-abrir" data-a="fav-abrir" data-id="${esc(f.id)}">
-        <span class="fav-arte">${figDe(modoDeFav(f), o, { falta: x && x.k })}</span><span class="fav-name">${esc(f.nombre || 'Look guardado')}</span>${estado}</button>
+        ${figDe(modoDeFav(f), o, { falta: x && x.k })}<span class="fav-name">${esc(f.nombre || 'Look guardado')}</span>${estado}</button>
       <button type="button" class="ico activo fav-heart" data-a="fav-quitar-grid" data-id="${esc(f.id)}" aria-label="Quitar ${esc(f.nombre || 'look')} de favoritos">${ICO.heartFill}</button>
     </article>`;
   }).join('')}</div>`;
@@ -711,8 +698,9 @@ function vFavoritos() {
   if (subVista === 'fav-reparar') return vFavReparar();
   if (subVista === 'fav-variante') return vFavVariante();
   return cabeza('Favoritos', { der: `
+      <button type="button" class="ico ${favBuscando ? 'activo' : ''}" data-a="fav-buscar-abrir" aria-expanded="${favBuscando}" aria-label="Buscar looks">${ICO.search}</button>
       <button type="button" class="ico ${favModo || favOrden !== 'recientes' ? 'activo' : ''}" data-a="fav-menu" aria-label="Ordenar y filtrar">${ICO.sliders}</button>` }) + `
-    <div class="search-bar mb">${ICO.search}<input type="search" id="fav-buscar" value="${esc(favBuscar)}" placeholder="Buscar look" autocomplete="off" aria-label="Buscar look"></div>
+    ${favBuscando ? `<div class="search-bar mb">${ICO.search}<input type="search" id="fav-buscar" value="${esc(favBuscar)}" placeholder="Buscar look" autocomplete="off" aria-label="Buscar look"></div>` : ''}
     ${segmento('fav-filtro', [['todos', 'Todos'], ['listos', 'Listos'], ['reparar', 'Por reparar']], favFiltro, 'Estado de los looks')}
     <div id="fav-lista">${listaFavoritos()}</div>`;
 }
@@ -727,24 +715,24 @@ function vFavDetalle() {
   const orig = favPorId(origenDeVariante(f.id));
   const Y = { trabajo: 60, superior: 60, capa: 40, pantalon: 185, cinturon: 138, zapatos: 302, accesorios: 170 };
 
-  return cabeza(f.nombre || 'Mi look', { a: 'ir-sub', der: `<button type="button" class="ico activo" data-a="fav-borrar" data-id="${esc(f.id)}" aria-label="Quitar de favoritos">${ICO.heartFill}</button>` }) + `
+  return cabeza(orig ? f.nombre || 'Mi look' : 'Mi look', { a: 'ir-sub', der: `<button type="button" class="ico activo" data-a="fav-borrar" data-id="${esc(f.id)}" aria-label="Quitar de favoritos">${ICO.heartFill}</button>` }) + `
     ${favRecienVariante ? `<div class="banner acc centro">${ICO.okFill}<span>Variante guardada</span></div>` : ''}
-    <div class="dos-paneles"><div><section class="stage detalle"><div class="con-candados">
+    <section class="stage detalle"><div class="con-candados">
       ${figDe(m, o, { falta: falta && falta.k })}
       ${falta ? `<span class="llamada" style="--y:${Y[falta.k]};--b:${falta.k === 'pantalon' ? 118 : 140}">${icoFalta(falta)}${esc(falta.texto)}</span>` : ''}
     </div></section>
-    </div><div><div class="lista">
+    <div class="lista">
       ${orig ? `<button type="button" class="fila" data-a="fav-abrir" data-id="${esc(orig.id)}"><span class="mini">${figDe(modoDeFav(orig), outfitDeFav(orig), { sinAcc: true })}</span><i class="vr"></i>
         <span class="tx"><span class="nm fuerte">Look original</span><span class="sub">${esc(orig.nombre || 'Look guardado')}</span></span>${ICO.chevRight}</button>` : filaEditable('Nombre', f.nombre, 'Ponle un nombre', f.id)}
       ${filaEditable('Notas', f.nota, 'Agregar una nota', f.id)}
     </div>
     ${falta ? `
       <button type="button" class="btn prim" data-a="fav-iniciar-reparar" data-id="${esc(f.id)}">${ICO.wand}Reparar look</button>
-      <button type="button" class="btn soft" data-a="fav-esperar" data-id="${esc(f.id)}" aria-pressed="${enEspera(f.id)}">${enEspera(f.id) ? ICO.check + 'Te avisaré en Hoy' : 'Usar cuando esté listo'}</button>`
+      <button type="button" class="btn soft" data-a="fav-esperar" data-id="${esc(f.id)}" aria-pressed="${enEspera(f.id)}">${enEspera(f.id) ? ICO.check + 'Te avisaré en OOTD' : 'Usar cuando esté listo'}</button>`
     : `
       ${puestoHoy(m, o) ? `<button type="button" class="btn hecho" data-a="fav-quitar-hoy" data-id="${esc(f.id)}" aria-label="Puesto hoy. Tocar para desmarcar">${ICO.check}Puesto hoy</button>`
         : `<button type="button" class="btn prim" data-a="fav-usado" data-id="${esc(f.id)}">${ICO.check}Usar hoy</button>`}
-      <button type="button" class="btn soft" data-a="fav-manana" data-id="${esc(f.id)}" aria-pressed="${esMan}">${esMan ? ICO.calendarCheck + 'Apartado para mañana' : ICO.calendar + 'Apartar para mañana'}</button>`}</div></div>`;
+      <button type="button" class="btn soft" data-a="fav-manana" data-id="${esc(f.id)}" aria-pressed="${esMan}">${esMan ? ICO.calendarCheck + 'Apartado para mañana' : ICO.calendar + 'Apartar para mañana'}</button>`}`;
 }
 
 /* Estado del arreglo: base (look de partida), k (prenda a cambiar) y selId (reemplazo) */
@@ -774,15 +762,13 @@ function vFavReparar() {
   const d = datosReparar();
   if (!d) { subVista = 'fav-detalle'; return vFavDetalle(); }
   const c = contraste(d.nuevo, caraDe(d.m));
-  return cabeza('Reparar look', { a: 'fav-volver-detalle' }) + `
-    <div class="dos-paneles"><div>${bloqueReemplazo(d)}</div><div>
+  return cabeza('Reparar look', { a: 'fav-volver-detalle' }) + bloqueReemplazo(d) + `
     <div class="rep-vista">${figDe(d.m, d.nuevo, { falta: d.sigue && d.sigue.k })}<i class="vr"></i>
       <div class="rep-dato">${puntos(coloresDeOutfit(d.m, d.nuevo))}${c ? `<span>${c.dist <= 1 ? ICO.check : ''}Contraste ${c.nombre.toLowerCase()}</span>` : ''}</div></div>
     ${d.sigue
       ? `<button type="button" class="btn prim" data-a="rep-siguiente" ${repEstado.selId ? '' : 'disabled'}>Seguir con ${esc(nomCampo(d.m, d.sigue.k))}</button>`
       : `<button type="button" class="btn prim" data-a="rep-usar-hoy" ${repEstado.selId ? '' : 'disabled'}>Usar hoy</button>
-         <button type="button" class="btn soft" data-a="rep-crear-variante" ${repEstado.selId ? '' : 'disabled'}>Guardar variante</button>`}
-    </div></div>`;
+         <button type="button" class="btn soft" data-a="rep-crear-variante" ${repEstado.selId ? '' : 'disabled'}>Guardar variante</button>`}`;
 }
 
 const nombreVariante = d => {
@@ -792,13 +778,10 @@ const nombreVariante = d => {
 function vFavVariante() {
   const d = datosReparar();
   if (!d) { subVista = 'fav-detalle'; return vFavDetalle(); }
-  return cabeza('Crear variante', { a: 'rep-volver' }) + `
-    <div class="dos-paneles"><div>${bloqueReemplazo(d)}</div><div>
-    <p class="nota">A partir de ${esc(d.f.nombre || 'Mi look')}</p>
+  return cabeza('Crear variante', { a: 'rep-volver' }) + bloqueReemplazo(d) + `
     <div class="rep-vista sola">${figDe(d.m, d.nuevo)}</div>
     <label class="linea-campo"><input type="text" id="var-nombre" value="${esc(repEstado.nombre || nombreVariante(d))}" maxlength="60" aria-label="Nombre de la variante">${ICO.pencil}</label>
-    <button type="button" class="btn prim" data-a="rep-guardar-variante" ${repEstado.selId ? '' : 'disabled'}>Guardar variante</button>
-    </div></div>`;
+    <button type="button" class="btn prim" data-a="rep-guardar-variante" ${repEstado.selId ? '' : 'disabled'}>Guardar variante</button>`;
 }
 
 /* Guardar look en favoritos */
@@ -810,7 +793,7 @@ function hojaGuardarLook(m, o) {
     `<button type="button" class="btn prim" data-a="confirmar-guardar-look" data-m="${m}" data-c="${esc(clave(o))}">${ICO.heart}Guardar en favoritos</button>`);
 }
 
-/* Hoja: Cambiar una prenda individual desde Hoy o Armar */
+/* Hoja: Cambiar una prenda individual desde OOTD o Armar */
 function hojaPieza(ctx, k) {
   const m = ctx === 'armar' ? modo : az.modo;
   const o = ctx === 'armar' ? arm.o : az.actual;
@@ -924,13 +907,7 @@ function toast(msg, ms, accion) {
 /* Tocar el aviso lo quita, para que no estorbe a lo que tiene detrás */
 $('toast').addEventListener('click', () => { clearTimeout(relojToast); $('toast').classList.remove('ver'); });
 
-function estadoLateral() {
-  const texto = isDemoMode ? 'Modo ejemplo' : cola.length ? plural(cola.length, 'pendiente', 'pendientes') : 'Sin pendientes';
-  $('estado-lateral').innerHTML = ICO.cloud + esc(texto);
-}
-
 function pintarSync() {
-  estadoLateral();
   if (tab === 'perfil' && (subVista === 'perf-sync' || subVista === 'perf-ajustes') && !$('app').hidden) render();
 }
 
@@ -951,8 +928,6 @@ function render() {
     document.body.classList.toggle('en-ootd', tab === 'hoy' && !subVista);
     document.body.classList.toggle('sin-tabs', tab === 'inventario' && subVista === 'inv-nueva');
     $('pantalla').innerHTML = ({ hoy: vHoy, favoritos: vFavoritos, inventario: vInventario, perfil: vPerfil })[tab]();
-    estadoLateral();
-    $('pantalla').dataset.vista = subVista || tab;
     const pie = stickyCtaActual();
     $('sticky-cta').hidden = !pie;
     $('sticky-cta-in').innerHTML = pie;
@@ -990,7 +965,7 @@ const ACC = {
   'confirmar-ok'() { const fn = fnConfirmar; cerrarHoja(); if (fn) fn(); },
   actualizar() { actualizar(); },
 
-  /* --- Hoy --- */
+  /* --- OOTD --- */
   'hoy-modo'(el) {
     const m = el.dataset.v === 'trabajo' ? 'trabajo' : 'normal';
     if (m === az.modo) return;
@@ -1016,10 +991,6 @@ const ACC = {
     if (az.actual && clave(az.actual) === antes) toast('No hay más looks con estos filtros');
     render();
   },
-  'ver-piezas'() {
-    verPiezas = !verPiezas;
-    render();
-  },
   'hoy-fijar'(el) {
     const k = el.dataset.k, i = az.fijas.indexOf(k);
     if (i >= 0) az.fijas.splice(i, 1); else az.fijas.push(k);
@@ -1029,12 +1000,12 @@ const ACC = {
   'hoy-quitar'(el) {
     const k = el.dataset.v;
     if (k === 'estilo') { estiloHoy = ''; guardarEstilos(); }
-    else if (k === 'regla-capa') az.capa = reglaDe(pref.azar_capa);
+    else if (k === 'capa') az.capa = reglaDe(pref.azar_capa);
     else if (k === 'solo') ponerPref('solo_inventario', true);
     else az.fijas = az.fijas.filter(x => x !== k);
     az.nota = '';
     /* Quitar un estilo o una prenda fija no invalida el look que ya ves: solo abre las opciones siguientes */
-    const cumple = az.actual && (k !== 'regla-capa' || az.capa === 'Cualquiera' || conCapa(az.actual) === (az.capa === 'Con capa'));
+    const cumple = az.actual && (k !== 'capa' || az.capa === 'Cualquiera' || conCapa(az.actual) === (az.capa === 'Con capa'));
     if (cumple) generarCarruselHoy(az.actual); else sortear();
     az.listo = true;
     render();
@@ -1205,7 +1176,7 @@ const ACC = {
     subVista = '';
     render();
     subir();
-    toast('Look elegido en Hoy');
+    toast('Look elegido en OOTD');
   },
 
   /* --- CAMBIAR PIEZA --- */
@@ -1247,6 +1218,12 @@ const ACC = {
   },
 
   /* --- FAVORITOS Y REPARAR --- */
+  'fav-buscar-abrir'() {
+    favBuscando = !favBuscando;
+    favBuscar = '';
+    render();
+    if (favBuscando) $('fav-buscar').focus();
+  },
   'fav-menu'() {
     const lista = (a, ops, actual) => `<div class="lista">${ops.map(([v, t]) =>
       `<button type="button" class="fila" data-a="${a}" data-v="${v}" aria-pressed="${v === actual}"><span class="tx"><span class="nm">${t}</span></span>${v === actual ? ICO.check : ''}</button>`).join('')}</div>`;
@@ -1440,10 +1417,10 @@ document.addEventListener('keydown', e => {
   else if (!e.shiftKey && a === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
 });
 
-/* Deslizar de lado: otro look en Hoy u otra prenda en Armar. Las flechas hacen lo mismo. */
+/* Deslizar de lado: otro look en OOTD u otra prenda en Armar. Las flechas hacen lo mismo. */
 (function deslizar() {
   let el = null, x0 = 0, y0 = 0, dx = 0, lateral = false;
-  const mover = () => el && el.querySelector('.fig, .r-centro');
+  const mover = () => el && el.querySelector('.con-candados, .r-centro');
   const soltar = () => { const m = mover(); if (m) { m.style.transition = 'transform .18s ease'; m.style.transform = ''; } el = null; lateral = false; dx = 0; };
   $('pantalla').addEventListener('touchstart', e => {
     const t = e.target.closest('#hoy-stage, .riel');
@@ -1566,11 +1543,6 @@ document.addEventListener('visibilitychange', () => {
 
 /* Arranque */
 (function arrancar() {
-  $('marca-icono').innerHTML = ICO.hanger;
-  $('setup-arte').innerHTML = figura(
-    { nombre: 'Playera', hex: '#EFE7D6' }, { nombre: 'Chamarra', hex: '#B9874E' },
-    null, { nombre: 'Jeans', hex: '#5D7FA3' }, { nombre: 'Tenis', hex: '#ECE6D8' }
-  );
   const params = new URLSearchParams(location.search);
   if (params.get('demo') === '1') { activarDemo(); return; }
   if (!API) { mostrarSetup(false); return; }

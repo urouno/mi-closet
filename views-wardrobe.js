@@ -51,6 +51,11 @@ function sw(a, on, attrs, etiqueta) {
   return `<button type="button" class="switch" role="switch" aria-checked="${!!on}" data-a="${a}" ${attrs || ''} aria-label="${esc(etiqueta || '')}"><i></i></button>`;
 }
 
+const COLGADAS = ['superior', 'trabajo', 'capa', 'pantalon'];
+const ganchoSvg = k => k === 'pantalon'
+  ? '<svg class="gancho pinza" viewBox="0 0 80 26" aria-hidden="true"><path class="metal" d="M36 7a4 4 0 1 1 4 4v6"/><path class="madera" d="M8 19H72"/><path class="metal" d="M17 18v7M63 18v7"/></svg>'
+  : '<svg class="gancho" viewBox="0 0 80 32" aria-hidden="true"><path class="metal" d="M36 7a4 4 0 1 1 4 4v5"/><path class="madera" d="M22 27Q36 24 40 17Q44 24 58 27"/></svg>';
+
 /* ============================================================
    CATÁLOGO MASCULINO PARA EL WIZARD "NUEVA PRENDA" (4 PASOS)
    ============================================================ */
@@ -232,14 +237,13 @@ function hayFiltrosInv() {
   return !!(invFiltros.cat || invFiltros.familia || invFiltros.estados.length || invFiltros.estampado);
 }
 
-function tarjetaPrenda(p) {
+function renderItemRack(p, colgada, conNombre) {
   const est = estadoDePrenda(p);
   const badge = est === 'limpia' ? '' : `<span class="r-badge">${est === 'lavado' ? ICO.washer : ICO.bag}</span>`;
   const aria = corto(p.nombre) + (est === 'lavado' ? ', en lavado' : est === 'comprar' ? ', por comprar' : '');
-  return `<button type="button" class="rack-item c-${p.categoria} ${est === 'lavado' ? 'pausa' : est === 'comprar' ? 'falta' : ''}" data-a="inv-abrir-prenda" data-id="${esc(p.id)}" aria-label="${esc(aria)}">
-    ${badge}<span class="r-art">${dibujoDe(p)}</span>
-    <span class="r-name">${esc(corto(p.nombre))}</span>
-    <span class="nota">${NOM_ESTADO[est]}</span></button>`;
+  return `<button type="button" class="rack-item ${est === 'lavado' ? 'pausa' : est === 'comprar' ? 'falta' : ''}" data-a="inv-abrir-prenda" data-id="${esc(p.id)}" aria-label="${esc(aria)}">
+    ${badge}<span class="r-art">${colgada ? ganchoSvg(p.categoria) : ''}${dibujoDe(p)}</span>
+    ${conNombre ? `<span class="r-name">${esc(corto(p.nombre))}</span>` : ''}</button>`;
 }
 
 const ORDEN_CATS = ['superior', 'capa', 'pantalon', 'zapatos', 'cinturon', 'accesorios', 'trabajo'];
@@ -252,9 +256,13 @@ function listaInventario() {
     return `<div class="vacio">${ICO.hanger}<p class="sub-title">${hayAlgo ? 'No encontramos prendas' : 'Tu inventario está vacío'}</p><p class="txt2">${hayAlgo ? 'Prueba con otra búsqueda o quita los filtros.' : 'Agrega tu primera prenda para empezar a combinar.'}</p>
       ${hayAlgo ? '<button type="button" class="btn sec" data-a="inv-ver-todo">Ver todas mis prendas</button>' : '<button type="button" class="btn prim" data-a="inv-abrir-wizard">Agregar prenda</button>'}</div>`;
   }
-  return `<div class="categorias">
-    ${cats.map(k => `<button type="button" class="chip" data-a="inv-abrir-cat" data-v="${k}">${esc(nomCat(k))}</button>`).join('')}
-    </div><div class="rack-grid">${lista.map(tarjetaPrenda).join('')}</div>`;
+  return cats.map(k => {
+    const items = lista.filter(p => p.categoria === k), colgada = COLGADAS.includes(k);
+    return `<section class="rack-section">
+      <button type="button" class="rack-head" data-a="inv-abrir-cat" data-v="${k}"><span><b>${esc(nomCat(k))}</b> · ${items.length}</span>${ICO.chevRight}</button>
+      <div class="rack ${colgada ? 'tubo' : 'repisa'} c-${k}"><div class="rack-scroll">${items.map(p => renderItemRack(p, colgada)).join('')}</div></div>
+    </section>`;
+  }).join('');
 }
 
 function vInventario() {
@@ -284,7 +292,7 @@ function vCategoriaInventario() {
   const k = invCatAbierta || 'superior', items = prendasFiltradas().filter(p => p.categoria === k);
   return cabeza(nomCat(k), { a: 'ir-sub', der: `<button type="button" class="ico mas" data-a="inv-abrir-wizard" data-cat="${k}" aria-label="Agregar prenda">${ICO.plus}</button>` }) + `
     <p class="nota">${plural(items.length, 'prenda', 'prendas')}</p>
-    ${items.length ? `<div class="rack-grid c-${k}">${items.map(tarjetaPrenda).join('')}</div>`
+    ${items.length ? `<div class="rack-grid c-${k}">${items.map(p => renderItemRack(p, COLGADAS.includes(k), true)).join('')}</div>`
       : `<div class="vacio">${ICO.hanger}<p class="sub-title">Nada por aquí</p><p class="txt2">No hay prendas de esta categoría con tus filtros.</p></div>`}`;
 }
 
@@ -296,7 +304,6 @@ function vFiltrosInventario() {
   const select = (id, etq, todas, ops, val) => `<h2 class="sec-title">${etq}</h2>
     <label class="select"><select id="${id}" aria-label="${etq}"><option value="">${todas}</option>${ops.map(([v, t]) => `<option value="${esc(v)}" ${v === val ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>${ICO.chevDown}</label>`;
   return cabeza('Filtros', { a: 'ir-sub', der: '<button type="button" class="text-btn" data-a="inv-flt-limpiar">Limpiar</button>' }) + `
-    <div class="dos-paneles"><div>
     ${select('inv-cat-sel', 'Categoría', 'Todas las prendas', ORDEN_CATS.filter(k => CAT[k]).map(k => [k, nomCat(k)]), invFiltros.cat)}
     <hr>
     <h2 class="sec-title">Familia de color</h2>
@@ -305,12 +312,10 @@ function vFiltrosInventario() {
       return `<button type="button" data-a="inv-flt-familia" data-v="${esc(nom)}" aria-pressed="${on}"><i style="background:${hex};color:${luz(hex) > 65 ? '#2E0F14' : '#FFFFFF'}">${on ? ICO.check : ''}</i><span>${esc(nom)}</span></button>`;
     }).join('')}</div>
     <hr>
-    </div><div>
     <h2 class="sec-title">Estado</h2>
     <div class="lista">${[['limpia', ICO.hanger], ['lavado', ICO.washer], ['comprar', ICO.bag]].map(([v, ico]) =>
       `<button type="button" class="fila" role="checkbox" data-a="inv-flt-estado" data-v="${v}" aria-checked="${invFiltros.estados.includes(v)}">${ico}<span class="tx"><span class="nm">${NOM_ESTADO[v]}</span></span><i class="casilla">${ICO.check}</i></button>`).join('')}</div>
-    ${select('inv-est-sel', 'Estampado', 'Todos los estampados', ests, invFiltros.estampado)}
-    </div></div>`;
+    ${select('inv-est-sel', 'Estampado', 'Todos los estampados', ests, invFiltros.estampado)}`;
 }
 
 /* Detalle de prenda */
@@ -325,17 +330,17 @@ function vDetallePrenda() {
     <div class="barra-sup"><button type="button" class="back-btn" data-a="inv-volver" aria-label="Volver">${ICO.chevLeft}</button>
       <button type="button" class="text-btn tinta" data-a="inv-editar-prenda" data-id="${esc(p.id)}">Editar</button></div>
     <h1 class="page-title">${esc(p.nombre)}</h1>
-    <div class="dos-paneles"><div><div class="hero-prenda c-${k}">${dibujoDe(p)}</div>
-    </div><div><div class="ficha-color">
+    <div class="hero-prenda c-${k}">${dibujoDe(p)}</div>
+    <div class="ficha-color">
       <span class="dots-row grande">${[p.hex, p.hex2].filter(hexOk).map(h => `<i class="dot-c" style="background:${h}"></i>`).join('')}</span><i class="vr"></i>
       <span class="tx"><span class="nm">${esc(col)}</span>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</span></div>
     <div class="seg" role="group" aria-label="Estado de la prenda">${Object.entries(NOM_ESTADO).map(([v, t]) =>
       `<button type="button" data-a="inv-estado" data-id="${esc(p.id)}" data-v="${v}" aria-pressed="${est === v}">${t}</button>`).join('')}</div>
     <h2 class="sec-title con-linea">Ideas para combinar</h2>
     ${looks.length ? `<div class="ideas">${looks.map(({ m, o }, i) =>
-      `<button type="button" data-a="inv-ver-look" data-m="${m}" data-c="${esc(clave(o))}" aria-label="Ver idea ${i + 1} en Hoy">${figDe(m, o, { sinAcc: true })}</button>`).join('')}</div>`
+      `<button type="button" data-a="inv-ver-look" data-m="${m}" data-c="${esc(clave(o))}" aria-label="Ver idea ${i + 1} en OOTD">${figDe(m, o, { sinAcc: true })}</button>`).join('')}</div>`
       : '<p class="txt2">Márcala como disponible para ver con qué va.</p>'}
-    ${['cinturon', 'accesorios'].includes(k) ? '' : `<button type="button" class="btn prim" data-a="prenda-armar" data-id="${esc(p.id)}">Armar un look</button>`}</div></div>`;
+    ${['cinturon', 'accesorios'].includes(k) ? '' : `<button type="button" class="btn prim" data-a="prenda-armar" data-id="${esc(p.id)}">Armar un look</button>`}`;
 }
 
 /* Nueva prenda: 4 pasos y revisión */
@@ -362,12 +367,9 @@ function vWizardNuevaPrenda() {
   const lectura = `<p class="lectura-paleta ${val.ok && !val.dup ? 'ok-tx' : 'warn-tx'}">${val.ok && !val.dup ? ICO.checkCircle : ICO.alert}<span>${esc(val.motivo)}</span></p>`;
   const dosColores = wiz.estampado || wiz.cat === 'accesorios';
 
-  const total = wiz.cat === 'accesorios' ? 4 : 5;
-  const avance = `<div class="wiz-progress" aria-hidden="true">${Array.from({ length: total }, (_, i) =>
-    `<i class="${i < paso ? 'on' : ''}"></i>`).join('')}</div>`;
   if (paso === 5) {
     return `<div class="barra-sup"><button type="button" class="back-btn" data-a="wiz-atras" aria-label="Volver">${ICO.chevLeft}</button></div>
-      <p class="ruta">Paso ${total} de ${total}</p>${avance}<h1 class="page-title">Revisar prenda</h1>
+      <h1 class="page-title">Revisar prenda</h1>
       <div class="hero-prenda c-${wiz.cat}">${dibujoDe(tmp)}</div>
       <div class="lista">
         <label class="fila rev"><span class="nm">Nombre</span><input type="text" id="wiz-nombre-in" value="${esc(wiz.nombre || tmp.displayNombre)}" maxlength="60">${ICO.pencil}</label>
@@ -380,7 +382,8 @@ function vWizardNuevaPrenda() {
   }
 
   const cab = `<div class="wiz-cab">${paso === 1 && !wiz.revisado ? '<button type="button" class="text-btn" data-a="wiz-cancelar">Cancelar</button>' : `<button type="button" class="back-btn" data-a="wiz-atras" aria-label="Volver">${ICO.chevLeft}</button>`}
-      <b>Nueva prenda</b><span>${paso} de ${total}</span></div>${avance}`;
+      <b>Nueva prenda</b><span>${paso} de 4</span></div>
+    <div class="wiz-progress" aria-hidden="true">${[1, 2, 3, 4].map(i => `<i class="${i <= paso ? 'on' : ''}"></i>`).join('')}</div>`;
 
   if (paso === 1) {
     return cab + `<h1 class="page-title">Tipo de prenda</h1>
@@ -428,6 +431,13 @@ function coloresAbanico() {
   };
   return vistos.slice(0, 16).sort((a, b) => orden(a) - orden(b));
 }
+function svgAbanico(colores) {
+  const n = colores.length, R0 = 190, a0 = -174, paso = 174 / Math.max(1, n - 1 || 1), ancho = Math.min(46, Math.max(17, 3.6 * R0 / Math.max(n, 5)));
+  const hoja = `M0 0L${-ancho * .52} ${-R0 + 16}Q${-ancho * .5} ${-R0} ${-ancho * .5 + 13} ${-R0 - 2}Q0 ${-R0 - 5} ${ancho * .5 - 13} ${-R0 - 2}Q${ancho * .5} ${-R0} ${ancho * .52} ${-R0 + 16}Z`;
+  return `<svg viewBox="-204 -200 408 228" aria-hidden="true"><defs><radialGradient id="remache" cx=".38" cy=".32"><stop stop-color="#FFF0B8"/><stop offset=".45" stop-color="#D9A93F"/><stop offset="1" stop-color="#8C6114"/></radialGradient></defs>
+    ${colores.map((h, i) => `<path d="${hoja}" fill="${h}" stroke="rgba(30,8,12,.16)" stroke-width="1" transform="rotate(${(n === 1 ? 0 : a0 + i * paso + 87).toFixed(1)})"/>`).join('')}
+    <circle r="12" fill="url(#remache)" stroke="#8C6114" stroke-opacity=".5"/></svg>`;
+}
 const estacion = () => pref.estacion || 'Mi estación';
 const reglaBase = () => {
   const o = PERSONAL.find(x => x.capa === SIN_CAPA && estiloDe(x, 'normal') === 'acento') || PERSONAL.find(x => estiloDe(x, 'normal') === 'acento') || PERSONAL[0] || null;
@@ -445,19 +455,13 @@ function vPerfil() {
 
   const evitar = (D.evitar || []).filter(e => hexOk(e.hex)), { cs } = reglaBase(), col = coloresAbanico();
   return cabeza('Perfil', { clase: 'linea', der: `<button type="button" class="ico" data-a="ir-sub" data-v="perf-ajustes" aria-label="Ajustes">${ICO.gear}</button>` }) + `
-    <div class="dos-paneles"><div class="mi-estacion">
     <p class="ceja">Mi estación</p>
     <button type="button" class="estacion" data-a="perf-editar-analisis" aria-label="${esc(estacion())}. Editar"><span>${esc(estacion())}</span>${ICO.pencil}</button>
-    ${col.length ? `<button type="button" class="abanico" data-a="ir-sub" data-v="perf-paleta" aria-label="Ver mi paleta completa">${col.map(hex => `<i style="background:${hex}"></i>`).join('')}</button>` : ''}
+    ${col.length ? `<button type="button" class="abanico" data-a="ir-sub" data-v="perf-paleta" aria-label="Ver mi paleta completa">${svgAbanico(col)}</button>` : ''}
     <p class="lectura">${[pref.subtono && esc(pref.subtono), 'Contraste ' + NIV_CONTRASTE[metaContraste()].toLowerCase()].filter(Boolean).join(' · ')}</p>
-    </div><div>
     <button type="button" class="btn prim" data-a="ir-sub" data-v="perf-probar">${ICO.dropper}Probar un color</button>
-    <div class="panel">
-    <button type="button" class="fila" data-a="ir-sub" data-v="perf-paleta"><span class="tx"><b>Mi paleta</b></span>${ICO.chevRight}</button>
     <button type="button" class="regla" data-a="perf-abrir-combos"><b>Reglas de combinación</b><span class="regla-in"><span class="dots-row xl">${cs.map(p => `<i class="dot-c" style="background:${p.hex}"></i>`).join('')}</span><i class="vr"></i><span>Dos neutros y un acento</span></span></button>
-    ${evitar.length ? `<button type="button" class="regla" data-a="perf-abrir-combos" data-v="evitar"><b>Colores a evitar</b><span class="regla-in"><span class="dots-row xl">${evitar.slice(0, 3).map(e => `<i class="dot-c" style="background:${e.hex}"></i>`).join('')}</span><i class="vr"></i><span>${esc(evitar.slice(0, 2).map((e, i) => i ? e.nombre.toLowerCase() : e.nombre).join(', '))}${evitar.length > 2 ? ' y ' + plural(evitar.length - 2, 'más', 'más') : ''}</span></span></button>` : ''}
-    <button type="button" class="regla" data-a="perf-editar-analisis"><b>Análisis de color</b><span class="sub">Editar mi estación</span></button>
-    </div></div></div>`;
+    ${evitar.length ? `<button type="button" class="regla" data-a="perf-abrir-combos" data-v="evitar"><b>Colores a evitar</b><span class="regla-in"><span class="dots-row xl">${evitar.slice(0, 3).map(e => `<i class="dot-c" style="background:${e.hex}"></i>`).join('')}</span><i class="vr"></i><span>${esc(evitar.slice(0, 2).map((e, i) => i ? e.nombre.toLowerCase() : e.nombre).join(', '))}${evitar.length > 2 ? ' y ' + plural(evitar.length - 2, 'más', 'más') : ''}</span></span></button>` : ''}`;
 }
 
 /* Prendas parecidas al color que estás probando */
@@ -466,15 +470,15 @@ function vProbarColor() {
   const { lista } = evaluarColor(probarHex), top = lista[0], mejor = lista.find(x => !x.evitar);
   const enPaleta = top && !top.evitar && top.d < 22, comb = sugerirCombinacionesColor(probarHex), mias = prendasDelColor();
   return cabeza('Probar color', { a: 'ir-sub' }) + `
-    <div class="dos-paneles"><div><div class="probar-hero">${dibujoDe({ categoria: 'superior', nombre: 'Suéter', hex: probarHex })}
+    <div class="probar-hero">${dibujoDe({ categoria: 'superior', nombre: 'Suéter', hex: probarHex })}
       <button type="button" class="gotero" data-a="pr-foto-abrir" aria-label="Tomar color de una foto">${ICO.dropper}</button></div>
     ${lienzoFoto('pr')}
-    </div><div>${hexCampo('pr', probarHex, nombreColorCercano(probarHex))}
+    ${hexCampo('pr', probarHex, nombreColorCercano(probarHex))}
     <div class="veredicto ${enPaleta ? '' : 'no'}">${enPaleta ? ICO.check : ICO.alert}<span><b>${enPaleta ? 'En tu paleta' : top && top.evitar ? 'Mejor lejos del rostro' : 'Fuera de tu paleta'}</b>
       <span>${esc(enPaleta ? estacion() : top && top.evitar ? 'Se parece a ' + top.c.nombre.toLowerCase() : mejor ? 'Lo más cercano: ' + corto(mejor.c.nombre).toLowerCase() : estacion())}</span></span></div>
     ${comb.length ? `<h2 class="sec-title">Combínalo con</h2><div class="circulos">${comb.map(c => `<span><i style="background:${c.hex}"></i>${esc(c.nombre)}</span>`).join('')}</div>` : ''}
     ${mias.length ? `<button type="button" class="btn prim" data-a="pr-ver-prendas">${ICO.hanger}Ver ${mias.length === 1 ? 'mi prenda' : 'prendas'}</button><button type="button" class="btn-link" data-a="pr-agregar-prenda">Agregar prenda con este color</button>`
-      : `<button type="button" class="btn prim" data-a="pr-agregar-prenda">${ICO.plus}Agregar prenda con este color</button>`}</div></div>`;
+      : `<button type="button" class="btn prim" data-a="pr-agregar-prenda">${ICO.plus}Agregar prenda con este color</button>`}`;
 }
 function hojaPrendasColor() {
   abrirHoja('Prendas de este color', `<div class="grid3">${prendasDelColor().map(p => opcion('inv-abrir-prenda-desde-perfil', '', corto(p.nombre), dibujoDe(p), false, `data-id="${esc(p.id)}"`)).join('')}</div>`);
@@ -483,21 +487,18 @@ function hojaPrendasColor() {
 function vCombinaciones() {
   const evitar = (D.evitar || []).filter(e => hexOk(e.hex)), { o, cs } = reglaBase(), c = o && contraste(o, 'superior'), n = contarEstilos(PERSONAL, 'normal');
   return cabeza('Combinaciones', { a: 'ir-sub' }) + `
-    <div class="dos-paneles"><div>
     <p class="franja">${esc(estacion())}</p>
     <h2 class="sec-title">Dos neutros y un acento</h2>
     ${o ? `<div class="circulos">${cs.map(p => `<span><i style="background:${p.hex}"></i>${esc(p.familia || nombreColorCercano(p.hex))}</span>`).join('')}</div>
-      <button type="button" class="combo-fig" data-a="combos-ver" data-c="${esc(clave(o))}" aria-label="Ver este look en Hoy">${figDe('normal', o)}</button>
+      <button type="button" class="combo-fig" data-a="combos-ver" data-c="${esc(clave(o))}" aria-label="Ver este look en OOTD">${figDe('normal', o)}</button>
       ${c ? `<p class="franja">${c.dist <= 1 ? ICO.check : ''}Contraste ${c.nombre.toLowerCase()}</p>` : ''}` : '<p class="txt2">Marca prendas como disponibles para ver un ejemplo con tu ropa.</p>'}
-    </div><div class="panel">
     ${evitar.length ? `<h2 class="sec-title con-linea" id="evitar">Colores a evitar</h2><div class="circulos chicos">${evitar.map(e =>
       `<button type="button" data-a="evitar-motivo" data-v="${esc(e.motivo || e.nota || 'Conviene llevarlo lejos del rostro.')}"><i style="background:${e.hex}"></i>${esc(e.nombre)}</button>`).join('')}</div>` : ''}
     <h2 class="sec-title con-linea">Otras fórmulas con tu ropa</h2>
-    <div class="lista">${ESTILOS.map(e => `<button type="button" class="fila" data-a="combos-probar" data-v="${e.id}" ${n[e.id] ? '' : 'disabled'}>${puntos(e.ej)}<span class="tx"><span class="nm">${esc(e.nombre)}</span><span class="sub">${n[e.id] ? plural(n[e.id], 'look', 'looks') : 'Sin looks disponibles'}</span></span>${ICO.chevRight}</button>`).join('')}</div>
-    </div></div>`;
+    <div class="lista">${ESTILOS.map(e => `<button type="button" class="fila" data-a="combos-probar" data-v="${e.id}" ${n[e.id] ? '' : 'disabled'}>${puntos(e.ej)}<span class="tx"><span class="nm">${esc(e.nombre)}</span><span class="sub">${n[e.id] ? plural(n[e.id], 'look', 'looks') : 'Sin looks disponibles'}</span></span>${ICO.chevRight}</button>`).join('')}</div>`;
 }
 
-/* Vista previa de tema y acento antes de aplicar los cambios. */
+/* Vistas previas y acentos: se comparten entre Apariencia (con «Aplicar») y Ajustes (al instante) */
 function bloqueTemas(accion, tema) {
   const { o } = reglaBase();
   return `<div class="temas">${[['light', 'Claro'], ['dark', 'Oscuro']].map(([v, t]) => `<button type="button" data-a="${accion}" data-v="${v}" aria-pressed="${tema === v}">
@@ -508,10 +509,9 @@ const bloqueAcentos = (accion, hex) => `<div class="acentos">${ACENTOS_CURADOS.m
 
 function vApariencia() {
   if (!aparDraft) aparDraft = { tema: temaApp, accent: acentoActual(), antes: { tema: temaApp } };
-  return cabeza('Apariencia', { a: 'ir-sub', v: perfDesde }) + `
-    <div class="dos-paneles"><div>${bloqueTemas('apar-tema', aparDraft.tema)}</div><div class="panel">
+  return cabeza('Apariencia', { a: 'ir-sub', v: perfDesde }) + bloqueTemas('apar-tema', aparDraft.tema) + `
     <div class="fila suelta doble"><span class="tx"><span class="nm">Automático</span></span>${sw('apar-auto', aparDraft.tema === 'auto', '', 'Seguir el tema del teléfono')}</div>
-    <h2 class="sec-title">Color de acento</h2>${bloqueAcentos('apar-acento', aparDraft.accent)}</div></div>`;
+    <h2 class="sec-title">Color de acento</h2>${bloqueAcentos('apar-acento', aparDraft.accent)}`;
 }
 
 function horaSync() {
@@ -530,10 +530,10 @@ const btnSync = () => `<button type="button" class="btn prim" data-a="actualizar
 function vSincronizacion() {
   const n = cola.length;
   return cabeza('Sincronización', { a: 'ir-sub', v: perfDesde }) + `
-    <div class="dos-paneles"><div><div class="sync-hero ${cargando || enviando ? 'gira' : ''}">${ICO.cloudSyncBig}<h2>${n ? plural(n, 'cambio pendiente', 'cambios pendientes') : 'Todo sincronizado'}</h2><p>${esc(horaSync())}</p></div>
-    </div><div><div class="fila suelta doble"><span class="tx"><span class="nm">Sincronización automática</span></span>${sw('sync-auto', autoSync, '', 'Sincronización automática')}</div>
+    <div class="sync-hero ${cargando || enviando ? 'gira' : ''}">${ICO.cloudSyncBig}<h2>${n ? plural(n, 'cambio pendiente', 'cambios pendientes') : 'Todo sincronizado'}</h2><p>${esc(horaSync())}</p></div>
+    <div class="fila suelta doble"><span class="tx"><span class="nm">Sincronización automática</span></span>${sw('sync-auto', autoSync, '', 'Sincronización automática')}</div>
     ${n ? `<h2 class="sec-title">Pendientes</h2><div class="lista">${pendientes()}</div><button type="button" class="btn-link ojo" data-a="sync-descartar">Descartar pendientes</button>` : ''}
-    <button type="button" class="btn-link" data-a="cambiar-url">Cambiar la URL de mi hoja</button></div></div>`;
+    <button type="button" class="btn-link" data-a="cambiar-url">Cambiar la URL de mi hoja</button>`;
 }
 
 function vPaletaCompleta() {
@@ -541,16 +541,12 @@ function vPaletaCompleta() {
   const grupo = (t, items) => items.length ? `<h2 class="sec-title">${t}</h2><div class="muestrario">${items.map(c =>
     `<button type="button" data-a="perf-sel-color" data-id="${esc(c.id)}" aria-pressed="${sel === c}"><b style="${fill(c)}"></b><span>${esc(corto(c.nombre))}</span></button>`).join('')}</div>` : '';
   return cabeza('Mi paleta', { a: 'ir-sub' }) + `
-    <div class="dos-paneles"><div>
-    ${sel ? `<div class="hero-prenda solo-escritorio">${dibujoDe(sel)}</div>
-      <div class="prenda-band"><span class="pb-art">${dibujoDe(sel)}</span><i class="vr"></i><span class="tx"><span class="nm">${esc(corto(sel.nombre))}</span><span class="sub">${esc([sel.familia, sel.hex].filter(Boolean).join(' · '))}</span></span>
-      ${hay('superior', sel.id) ? `<button type="button" class="text-btn" data-a="prenda-hoy" data-id="${esc(sel.id)}">Ver en Hoy</button>` : `<span class="nota">${NOM_ESTADO[estadoDePrenda(sel)]}</span>`}</div>` : '<p class="txt2">Agrega prendas superiores para ver tu paleta.</p>'}
-    </div><div>
+    ${sel ? `<div class="prenda-band"><span class="pb-art">${dibujoDe(sel)}</span><i class="vr"></i><span class="tx"><span class="nm">${esc(corto(sel.nombre))}</span><span class="sub">${esc([sel.familia, sel.hex].filter(Boolean).join(' · '))}</span></span>
+      ${hay('superior', sel.id) ? `<button type="button" class="text-btn" data-a="prenda-hoy" data-id="${esc(sel.id)}">Ver en OOTD</button>` : `<span class="nota">${NOM_ESTADO[estadoDePrenda(sel)]}</span>`}</div>` : '<p class="txt2">Agrega prendas superiores para ver tu paleta.</p>'}
     ${grupo('Colores estrella', sup.filter(c => Number(c.nivel) === 5))}
     ${grupo('Muy favorables', sup.filter(c => Number(c.nivel) === 4))}
     ${grupo('Con moderación', sup.filter(c => Number(c.nivel) > 0 && Number(c.nivel) <= 3))}
-    ${grupo('Sin clasificar', sup.filter(c => !(Number(c.nivel) > 0)))}
-    </div></div>`;
+    ${grupo('Sin clasificar', sup.filter(c => !(Number(c.nivel) > 0)))}`;
 }
 
 function vAjustesPerfil() {
@@ -558,12 +554,12 @@ function vAjustesPerfil() {
   const enlace = (t, a) => `<button type="button" class="sec-enlace" data-a="${a}">${t}${ICO.chevRight}</button>`;
   const fila = (t, sub, der) => `<div class="fila"><span class="tx"><span class="nm">${esc(t)}</span>${sub ? `<span class="sub">${sub}</span>` : ''}</span>${der}</div>`;
   return cabeza('Ajustes', { a: 'ir-sub' }) + `
-    <div class="dos-paneles"><div class="panel">
-      ${enlace('Apariencia', 'perf-abrir-apariencia')}
-      <p class="nota">${({ auto: 'Sistema', light: 'Claro', dark: 'Oscuro' })[temaApp]} · ${ACENTOS_CURADOS.find(a => mismoHex(a.hex, acentoActual()))?.nombre || 'Personalizado'}</p>
-      <div class="con-linea">${enlace(ICO.cloud + 'Sincronización', 'perf-abrir-sync')}</div>
-      <p class="nota">${n ? plural(n, 'cambio pendiente', 'cambios pendientes') : esc(horaSync())}</p>
-    </div><div class="panel">
+    ${enlace('Apariencia', 'perf-abrir-apariencia')}${bloqueTemas('aj-tema', temaApp)}
+    <div class="fila"><span class="tx"><span class="nm">Automático</span><span class="sub">Sigue el tema del teléfono</span></span>${sw('aj-auto', temaApp === 'auto', '', 'Seguir el tema del teléfono')}</div>
+    <h2 class="sec-title con-linea">Color de acento</h2>${bloqueAcentos('aj-acento', acentoActual())}
+    <div class="con-linea">${enlace(ICO.cloud + 'Sincronización', 'perf-abrir-sync')}</div>
+    <div class="fila suelta"><span class="tx"><span class="nm">Automática</span><span class="sub">${n ? plural(n, 'cambio pendiente', 'cambios pendientes') : 'Todo sincronizado'}</span></span>${sw('sync-auto', autoSync, '', 'Sincronización automática')}</div>
+    ${n ? `<div class="lista cajas">${pendientes(2)}</div>` : ''}${btnSync()}
     <h2 class="sec-title con-linea">Mis looks</h2>
     <div class="lista">
       ${fila('Solo prendas disponibles', '', sw('pref-sw', prefSi('solo_inventario'), 'data-k="solo_inventario"', 'Solo prendas disponibles'))}
@@ -573,7 +569,7 @@ function vAjustesPerfil() {
     </div>
     <h2 class="sec-title con-linea">Categorías que controlo</h2>
     <p class="nota">Las apagadas siempre cuentan como disponibles.</p>
-    <div class="lista">${(D.categorias || []).filter(c => FUENTE[c.clave]).map(c => fila(c.nombre, '', sw('cat-inv', c.usa_inventario !== false, `data-k="${esc(c.clave)}"`, c.nombre))).join('')}</div></div></div>`;
+    <div class="lista">${(D.categorias || []).filter(c => FUENTE[c.clave]).map(c => fila(c.nombre, '', sw('cat-inv', c.usa_inventario !== false, `data-k="${esc(c.clave)}"`, c.nombre))).join('')}</div>`;
 }
 
 /* Botón principal que se queda fijo abajo */
@@ -865,6 +861,12 @@ const ACC_WARDROBE = {
     subir();
     toast('Apariencia actualizada');
   },
+  'aj-tema'(el) { aplicarTema(el.dataset.v); render(); },
+  'aj-auto'() {
+    aplicarTema(temaApp === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : 'auto');
+    render();
+  },
+  'aj-acento'(el) { ponerPref('color_app', el.dataset.v); render(); },
   'sync-auto'() {
     autoSync = !autoSync;
     ls.set(K.autosync, autoSync);
