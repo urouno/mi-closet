@@ -883,6 +883,7 @@ function cerrarHoja() {
   h.hidden = true;
   h.style.transform = '';
   fnConfirmar = null;
+  if (typeof cerrarCamaraEscaner === 'function') cerrarCamaraEscaner();
   if (document.body.classList.contains('bloq')) {
     document.body.classList.remove('bloq');
     document.body.style.top = '';
@@ -944,7 +945,7 @@ function render() {
   if (!D) return;
   /* Salir de Apariencia sin aplicar deja todo como estaba */
   if (aparDraft && !(tab === 'perfil' && subVista === 'perf-apariencia')) {
-    const a = aparDraft.antes; aparDraft = null; aplicarTema(a.tema); aplicarColor();
+    const a = aparDraft.antes; aparDraft = null; aplicarTema(a.tema); if (a.estilo) ponerEstiloPrendas(a.estilo, true); aplicarColor();
   }
   const foco = document.activeElement;
   diaPintado = hoy();
@@ -969,6 +970,7 @@ function render() {
 }
 
 const irATab = t => {
+  if (typeof cerrarCamaraEscaner === 'function') cerrarCamaraEscaner();
   tab = t;
   subVista = '';
   favRecienVariante = false;
@@ -984,6 +986,7 @@ const irATab = t => {
 const ACC = {
   tab(el) { irATab(el.dataset.v); },
   'ir-sub'(el) {
+    if (typeof cerrarCamaraEscaner === 'function') cerrarCamaraEscaner();
     const regresa = el.classList.contains('back-btn');
     if (!regresa) guardarLugar();
     subVista = el.dataset.v || ''; favRecienVariante = false; render();
@@ -1392,7 +1395,7 @@ document.addEventListener('click', e => {
   if (!el || el.disabled) return;
   const fn = ACC[el.dataset.a];
   if (!fn) return;
-  try { fn(el); }
+  try { fn(el, e); }
   catch (err) { console.error(err); toast('No se pudo completar esa acción.'); }
 });
 
@@ -1408,6 +1411,10 @@ function redibujarCon(id) {
 const PAR_COLOR = { 'ed-color': 'ed-hex', 'ed-hex': 'ed-color', 'ed-color2': 'ed-hex2', 'ed-hex2': 'ed-color2' };
 document.addEventListener('input', e => {
   const el = e.target, v = el.value;
+  if (el.dataset && el.dataset.scanTol) {
+    if (typeof actualizarToleranciaEscaner === 'function') actualizarToleranciaEscaner(el.dataset.scanTol, v);
+    return;
+  }
   if (el.id === 'fav-buscar') { favBuscar = v; $('fav-lista').innerHTML = listaFavoritos(); return; }
   if (el.id === 'inv-buscar') { invBuscar = v; $('inv-lista').innerHTML = listaInventario(); return; }
   if (el.id === 'wiz-buscar-tipo' && wiz) { wiz.buscarTipo = v; $('wiz-tipos').innerHTML = tiposWizard(); return; }
@@ -1421,7 +1428,7 @@ document.addEventListener('input', e => {
 
 document.addEventListener('change', e => {
   const el = e.target;
-  if (el.id === 'pr-foto' || el.id === 'wiz-foto') { leerFoto(el.files && el.files[0], el.id.split('-')[0]); el.value = ''; return; }
+  if (el.id === 'pr-foto' || el.id === 'wiz-foto' || el.id === 'det-foto') { leerFoto(el.files && el.files[0], el.id.split('-')[0]); el.value = ''; return; }
   if (el.id === 'pr-color-in') { probarHex = el.value.toUpperCase(); render(); return; }
   if (el.id === 'wiz-color-in' && wiz) { wiz.hex = el.value.toUpperCase(); wiz.colorNombre = ''; render(); return; }
   if (el.id === 'wiz-color2-in' && wiz) { wiz.hex2 = el.value.toUpperCase(); cerrarHoja(); render(); return; }
@@ -1430,6 +1437,9 @@ document.addEventListener('change', e => {
   if (el.id === 'ed-estampado') { const w = $('ed-hex2-wrap'); if (w) w.hidden = !el.value; return; }
   const cEl = el.closest('[data-c]');
   if (cEl && cEl.dataset.c === 'perfil') { ponerPref(cEl.dataset.k, cEl.value); render(); }
+});
+document.addEventListener('paste', e => {
+  if (typeof manejarPasteEscaner === 'function') manejarPasteEscaner(e);
 });
 
 document.addEventListener('keydown', e => {
@@ -1599,6 +1609,10 @@ document.addEventListener('visibilitychange', () => {
     $('setup-err').textContent = textoError(e);
   });
 })();
+
+if (typeof cargarFotosLocales === 'function') {
+  cargarFotosLocales().then(n => { if (n && !$('app').hidden) render(); });
+}
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });

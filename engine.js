@@ -19,7 +19,9 @@ const K = {
   recientes: 'micloset.recientes',
   puestos: 'micloset.puestos',
   plan: 'micloset.manana',
-  espera: 'micloset.espera'
+  espera: 'micloset.espera',
+  estiloPrendas: 'micloset.estiloPrendas',
+  usarFotos: 'micloset.usarFotos'
 };
 
 const ls = {
@@ -102,6 +104,17 @@ const guardarCorteLocal = (id, corte) => { cortesLocales[id] = corte; ls.set(K.c
 const corteGuardado = p => (p && (p.corte || cortesLocales[p.id] || (/\bcorte ([a-záéíóú]+(?: larga| corta)?)/i.exec(p.nota || '') || [])[1])) || '';
 const guardarVarianteOrigen = (favId, origId) => { variantesLocales[favId] = origId; ls.set(K.variantes, variantesLocales); };
 const origenDeVariante = favId => variantesLocales[favId] || '';
+
+/* Estilo visual de prendas ('real' = plantillas fotográficas neutras teñidas, 'svg' = ilustración) */
+let estiloPrendas = ls.get(K.estiloPrendas) === 'svg' ? 'svg' : 'real';
+function ponerEstiloPrendas(v, prueba) {
+  estiloPrendas = v === 'svg' ? 'svg' : 'real';
+  if (!prueba) ls.set(K.estiloPrendas, estiloPrendas);
+}
+window.FOTOS_LOCAL = window.FOTOS_LOCAL || {};
+let usarFotosMap = ls.get(K.usarFotos) || {};
+function usaFotoReal(id) { return !!(id && window.FOTOS_LOCAL[id] && usarFotosMap[id] !== false); }
+function ponerUsaFotoReal(id, on) { usarFotosMap[id] = !!on; ls.set(K.usarFotos, usarFotosMap); }
 
 /* Estampados masculinos (retrocompatible con los valores existentes) */
 const ESTAMPADOS = [
@@ -1141,17 +1154,94 @@ const DE_CAT = { superior: 'top', trabajo: 'top', capa: 'capa', pantalon: 'pant'
   document.head.appendChild(st);
 })();
 
-function dib(tipo, p, clase, extra) {
+const PLANTILLA_DIM = {
+  top: [160, 126],
+  capa: [168, 134],
+  pant: [160, 152],
+  zapatos: [160, 46],
+  botin: [160, 54],
+  cinto: [90, 14],
+  lentes: [44, 18],
+  reloj: [24, 44]
+};
+
+function plantillaDe(tipo, p) {
+  const t = sinAcentos(((p && p.nombre) || '') + ' ' + corteGuardado(p));
+  const es = re => re.test(t);
+  const slim = es(/\bslim\b|ajustad|entallad|skinny/);
+  const holg = es(/holgad|oversiz|relaxed|boxy|ancho|wide/);
+  const cortoP = es(/tobiller/);
+  const fitCls = [slim ? 'fit-slim' : holg ? 'fit-holg' : '', cortoP && tipo === 'pant' ? 'fit-corto' : ''].filter(Boolean).join(' ');
+
+  if (tipo === 'top') {
+    const corta = es(/manga corta/);
+    const larga = es(/manga larga/);
+    if (es(/\bcamisas?\b|guayabera|oxford/)) return { tpl: corta ? 'camisa_corta' : 'camisa', w: 160, h: 126, orient: 'v', fitCls, det: '' };
+    if (es(/\bpolos?\b/)) return { tpl: larga ? 'manga_larga' : 'polo', w: 160, h: 126, orient: 'h', fitCls, det: '' };
+    if (es(/sueter|sweater|sudadera|jersey|pullover|cuello alto|tortuga/)) return { tpl: 'sueter', w: 160, h: 126, orient: 'h', fitCls, det: '' };
+    if (es(/henley/) || larga) return { tpl: 'manga_larga', w: 160, h: 126, orient: 'h', fitCls, det: '' };
+    return { tpl: 'playera', w: 160, h: 126, orient: 'h', fitCls, det: '' };
+  }
+  if (tipo === 'capa') {
+    if (es(/saco|blazer|americana/)) return { tpl: 'saco', w: 168, h: 134, orient: 'h', fitCls, det: '' };
+    if (es(/cardigan/)) return { tpl: 'cardigan', w: 168, h: 134, orient: 'h', fitCls, det: '' };
+    return { tpl: 'chamarra', w: 168, h: 134, orient: 'h', fitCls, det: '' };
+  }
+  if (tipo === 'pant') {
+    if (es(/jean|mezclilla|denim/)) return { tpl: 'jeans', w: 160, h: 152, orient: 'h', fitCls, det: '' };
+    if (es(/cargo/)) return { tpl: 'cargo', w: 160, h: 152, orient: 'h', fitCls, det: '' };
+    return { tpl: 'chino', w: 160, h: 152, orient: 'h', fitCls, det: '' };
+  }
+  if (tipo === 'zapatos') {
+    if (es(/bota|botin|chelsea|chukka/)) return { tpl: 'botin', w: 160, h: 54, orient: 'h', fitCls: '', det: '' };
+    if (es(/tenis|sneaker|converse|vans|deportiv/)) return { tpl: 'tenis', w: 160, h: 46, orient: 'h', fitCls: '', det: 'prendas/tenis_suela.webp' };
+    return { tpl: 'mocasin', w: 160, h: 46, orient: 'h', fitCls: '', det: '' };
+  }
+  return { tpl: 'cinturon', w: 90, h: 14, orient: 'h', fitCls: '', det: '' };
+}
+
+function dibTintReal(src, colorStyle, halfHtml, toneCls, extraHtml) {
+  return `<i class="tela" style="${colorStyle};--img:url('${src}')">${halfHtml || ''}</i>` +
+    `<img class="luz-som" src="${src}" alt="" draggable="false">` +
+    `<img class="luz-bri" src="${src}" alt="" draggable="false">` +
+    (extraHtml || '');
+}
+
+function dib(tipo, p, clase, extra, meta) {
   const ok = p && hexOk(p.hex);
   const { n, x, orient } = corteDe(tipo, p);
   const [w, h, d, det] = SILUETA[n];
   const l = ok ? luz(p.hex) : 50;
-  return `<span class="dib d-${n} ${clase || ''} ${!ok ? 'hueca' : l > 76 ? 'clara' : l < 32 ? 'oscura' : ''}">${ok ? `<i class="tela" style="${fill(p, orient)}">${half(p)}</i>` : ''}<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${SOMBRA[n] ? `<path class="som" d="${SOMBRA[n]}"/>` : ''}<path class="det" d="${det}"/>${x}<path d="${d}"/>${extra || ''}</svg></span>`;
+  const tono = !ok ? 'hueca' : l > 78 ? 'clara' : l < 34 ? 'oscura' : '';
+
+  if (estiloPrendas === 'real' && ok) {
+    const pl = plantillaDe(tipo, p);
+    const hitSvg = `<svg class="hit" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${d}"/></svg>`;
+    const sizeStyle = `width:calc(var(--u)*${pl.w});height:calc(var(--u)*${pl.h})`;
+    if (p.id && usaFotoReal(p.id) && !p._soloPlantilla) {
+      return `<span class="dib real foto d-${n} ${clase || ''}" style="${sizeStyle}"><img class="foto-real" src="${window.FOTOS_LOCAL[p.id]}" alt="" draggable="false">${hitSvg}</span>`;
+    }
+    const src = `prendas/${pl.tpl}.webp`;
+    let over = pl.det ? `<img class="det-img" src="${pl.det}" alt="" draggable="false">` : '';
+    if (tipo === 'cinto') {
+      const mHex = metalDe(meta && meta.acc);
+      const ml = luz(mHex);
+      const mTono = ml > 78 ? 'clara' : ml < 34 ? 'oscura' : '';
+      over += `<span class="dib real hebilla-real ${mTono}" style="position:absolute;inset:0;pointer-events:none">${dibTintReal('prendas/cinturon_hebilla.webp', `background:${mHex}`, '', mTono)}</span>`;
+    }
+    return `<span class="dib real d-${n} ${pl.fitCls} ${clase || ''} ${tono}" style="${sizeStyle}">${dibTintReal(src, fill(p, pl.orient || orient), half(p), tono, over)}${hitSvg}</span>`;
+  }
+
+  return `<span class="dib d-${n} ${clase || ''} ${tono}">${ok ? `<i class="tela" style="${fill(p, orient)}">${half(p)}</i>` : ''}<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${SOMBRA[n] ? `<path class="som" d="${SOMBRA[n]}"/>` : ''}<path class="det" d="${det}"/>${x}<path d="${d}"/>${extra || ''}</svg></span>`;
 }
 
 const metalDe = a => a && hexOk(a.hex) ? a.hex : '#8F8A82';
 const dibLentes = a => {
   const m = metalDe(a), r = a && hexOk(a.hex2) ? a.hex2 : '#3B2F27';
+  if (estiloPrendas === 'real') {
+    const rl = luz(r), rt = rl > 78 ? 'clara' : rl < 34 ? 'oscura' : '';
+    return `<span class="acc-real dib real ${rt}" style="width:calc(var(--u)*44);height:calc(var(--u)*18)" aria-hidden="true">${dibTintReal('prendas/lentes.webp', `background:${r}`, '', rt, `<img class="det-img" src="prendas/lentes_cristal.webp" alt="" draggable="false">`)}</span>`;
+  }
   return `<svg style="width:calc(var(--u)*44);height:calc(var(--u)*18)" viewBox="0 0 58 24" aria-hidden="true">
     <rect x="3" y="4" width="21" height="15" rx="6" fill="${r}" fill-opacity=".22" stroke="${r}" stroke-width="2.6"/>
     <rect x="34" y="4" width="21" height="15" rx="6" fill="${r}" fill-opacity=".22" stroke="${r}" stroke-width="2.6"/>
@@ -1160,6 +1250,15 @@ const dibLentes = a => {
 };
 const dibReloj = a => {
   const m = metalDe(a), correa = a && hexOk(a.hex2) ? a.hex2 : '#5B402D';
+  if (estiloPrendas === 'real') {
+    const cl = luz(correa), ct = cl > 78 ? 'clara' : cl < 34 ? 'oscura' : '';
+    const ml = luz(m), mt = ml > 78 ? 'clara' : ml < 34 ? 'oscura' : '';
+    return `<span class="acc-real reloj-real" style="width:calc(var(--u)*24);height:calc(var(--u)*44)" aria-hidden="true">` +
+      `<span class="dib real ${ct}" style="position:absolute;inset:0">${dibTintReal('prendas/reloj_correa.webp', `background:${correa}`, '', ct)}</span>` +
+      `<span class="dib real ${mt}" style="position:absolute;inset:0">${dibTintReal('prendas/reloj_caja.webp', `background:${m}`, '', mt)}</span>` +
+      `<img class="det-img" src="prendas/reloj_esfera.webp" alt="" draggable="false">` +
+      `</span>`;
+  }
   return `<svg style="width:calc(var(--u)*24);height:calc(var(--u)*44)" viewBox="0 0 26 48" aria-hidden="true">
     <rect x="8.5" y="1" width="9" height="46" rx="3" fill="${correa}" stroke="var(--swline)" stroke-width="1"/>
     <circle cx="13" cy="24" r="10.5" fill="${m}" stroke="var(--swline)" stroke-width="1.2"/>
@@ -1168,10 +1267,14 @@ const dibReloj = a => {
     <rect x="23.2" y="22.2" width="2" height="3.6" rx=".8" fill="${m}"/>
   </svg>`;
 };
-const dibCinto = (b, a, clase) => dib('cinto', b, clase, `<rect x="38" y="0" width="14" height="11" rx="2.2" style="fill:${metalDe(a)};stroke:var(--swline)"/>`);
+const dibCinto = (b, a, clase) => dib('cinto', b, clase, `<rect x="38" y="0" width="14" height="11" rx="2.2" style="fill:${metalDe(a)};stroke:var(--swline)"/>`, { acc: a });
 
 const dibujoDe = p => {
   if (!p || !hexOk(p.hex)) return `<span class="sw40" style="background:var(--stage)"></span>`;
+  if (p.id && usaFotoReal(p.id) && !p._soloPlantilla && estiloPrendas === 'real' && (p.categoria === 'accesorios' || p.categoria === 'cinturon')) {
+    const dim = p.categoria === 'cinturon' ? 'width:calc(var(--u)*90);height:calc(var(--u)*24)' : 'width:calc(var(--u)*74);height:calc(var(--u)*48)';
+    return `<span class="dib real foto" style="${dim}"><img class="foto-real" src="${window.FOTOS_LOCAL[p.id]}" alt="" draggable="false"></span>`;
+  }
   if (DE_CAT[p.categoria]) return dib(DE_CAT[p.categoria], p);
   if (p.categoria === 'cinturon') return dibCinto(p, { hex: '#B9A27A' });
   if (p.categoria === 'accesorios') return `<span style="display:inline-flex;align-items:center;gap:6px">${dibLentes(p)}${dibReloj(p)}</span>`;

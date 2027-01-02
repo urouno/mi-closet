@@ -186,7 +186,7 @@ function crearWizardInicial(hexInit, catInit) {
     tipoId: tipo.id, tipoNombre: tipo.nombre, cat: catInit === 'trabajo' ? 'trabajo' : tipo.cat, base: catInit === 'trabajo' ? 'trabajo' : '',
     corte: (cortes.find(c => !c.mod) || cortes[0]).id,
     hex, colorNombre: nombreColorCercano(hex), estampado: '', hex2: '#F2E6D3',
-    estado: 'limpia', nombre: ''
+    estado: 'limpia', nombre: '', fotoDataUrl: ''
   };
 }
 
@@ -326,11 +326,29 @@ function vDetallePrenda() {
   const nota = String(p.nota || '').trim().replace(/^corte /i, x => sinCorte(k) ? 'Estilo ' : x), corte = corteGuardado(p);
   const col = [p.familia || nombreColorCercano(p.hex), hexOk(p.hex2) ? nombreColorCercano(p.hex2).toLowerCase() : ''].filter(Boolean).join(' y ');
   const sub = [corte && !/^(corte|estilo) /i.test(nota) ? nomCorte(k) + ' ' + corte.toLowerCase() : '', nomEstampado(p.estampado), nota].filter(Boolean).join(' · ');
+  const tieneFotoReal = !!(window.FOTOS_LOCAL && window.FOTOS_LOCAL[p.id]);
+  const muestraFoto = tieneFotoReal && usaFotoReal(p.id);
+  const scanDet = typeof SCAN_EST !== 'undefined' && SCAN_EST.det && SCAN_EST.det.abierto && SCAN_EST.det.prendaId === p.id ? SCAN_EST.det : null;
   return `
     <div class="barra-sup"><button type="button" class="back-btn" data-a="inv-volver" aria-label="Volver">${ICO.chevLeft}</button>
       <button type="button" class="text-btn tinta" data-a="inv-editar-prenda" data-id="${esc(p.id)}">Editar</button></div>
     <h1 class="page-title">${esc(p.nombre)}</h1>
     <div class="hero-prenda c-${k}">${dibujoDe(p)}</div>
+    <div class="foto-det-bar">
+      ${tieneFotoReal
+        ? `${segmento('inv-modo-foto', [['real', 'Foto real'], ['plantilla', 'Plantilla']], muestraFoto ? 'real' : 'plantilla', 'Vista de la prenda')}
+           <div class="foto-det-btns">
+             <button type="button" class="btn-link" data-a="det-escaner-abrir" data-id="${esc(p.id)}">Cambiar foto</button>
+             <button type="button" class="btn-link ojo" data-a="det-foto-quitar" data-id="${esc(p.id)}">Quitar foto</button>
+           </div>`
+        : `<button type="button" class="btn soft" data-a="det-escaner-abrir" data-id="${esc(p.id)}">${ICO.camera}Escanear prenda / foto real</button>`}
+    </div>
+    ${scanDet ? `<div class="escaner-det-wrap">
+      ${typeof bloqueEscaner === 'function' ? bloqueEscaner('det', { conToggleFoto: false }) : ''}
+      ${scanDet.cutoutUrl ? `<button type="button" class="btn prim" data-a="det-foto-guardar" data-id="${esc(p.id)}">Guardar foto en esta prenda</button>` : ''}
+      ${scanDet.resultado ? `<button type="button" class="btn sec mt2" data-a="det-foto-aplicar" data-id="${esc(p.id)}">Guardar foto y actualizar color</button>` : ''}
+      <button type="button" class="btn-link mt2" data-a="det-escaner-cerrar">Cerrar escáner</button>
+    </div>` : ''}
     <div class="ficha-color">
       <span class="dots-row grande">${[p.hex, p.hex2].filter(hexOk).map(h => `<i class="dot-c" style="background:${h}"></i>`).join('')}</span><i class="vr"></i>
       <span class="tx"><span class="nm">${esc(col)}</span>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</span></div>
@@ -368,9 +386,12 @@ function vWizardNuevaPrenda() {
   const dosColores = wiz.estampado || wiz.cat === 'accesorios';
 
   if (paso === 5) {
+    const heroHtml = wiz.fotoDataUrl && estiloPrendas === 'real'
+      ? `<span class="dib real foto" style="width:calc(var(--u)*160);height:calc(var(--u)*146)"><img class="foto-real" src="${wiz.fotoDataUrl}" alt="" draggable="false"></span>`
+      : dibujoDe(tmp);
     return `<div class="barra-sup"><button type="button" class="back-btn" data-a="wiz-atras" aria-label="Volver">${ICO.chevLeft}</button></div>
       <h1 class="page-title">Revisar prenda</h1>
-      <div class="hero-prenda c-${wiz.cat}">${dibujoDe(tmp)}</div>
+      <div class="hero-prenda c-${wiz.cat}">${heroHtml}</div>
       <div class="lista">
         <label class="fila rev"><span class="nm">Nombre</span><input type="text" id="wiz-nombre-in" value="${esc(wiz.nombre || tmp.displayNombre)}" maxlength="60">${ICO.pencil}</label>
         ${filaRevisar('Tipo', esc(wiz.tipoNombre), 'wiz-paso', 1)}
@@ -391,7 +412,7 @@ function vWizardNuevaPrenda() {
       <div id="wiz-tipos">${tiposWizard()}</div>`;
   }
   if (paso === 2) {
-    const neutro = corte => dibujoDe({ categoria: wiz.cat, nombre: wiz.tipoNombre, hex: '#F0DDC3', hex2: wiz.cat === 'accesorios' ? '#8A6A4B' : '', corte });
+    const neutro = corte => dibujoDe({ categoria: wiz.cat, nombre: wiz.tipoNombre, hex: '#F0DDC3', hex2: wiz.cat === 'accesorios' ? '#8A6A4B' : '', corte, _soloPlantilla: true });
     const cortes = cortesParaTipo(wiz.tipoId, wiz.cat), act = cortes.find(c => c.id === wiz.corte) || cortes[0];
     return cab + `<h1 class="page-title">${nomCorte(wiz.cat)}</h1><div class="hero-prenda c-${wiz.cat}">${neutro(act.mod)}</div><hr>
       ${sinCorte(wiz.cat)
@@ -405,8 +426,7 @@ function vWizardNuevaPrenda() {
         return `<button type="button" data-a="wiz-color" data-hex="${c.hex}" data-nom="${esc(c.nombre)}" style="background:${c.hex};color:${luz(c.hex) > 66 ? '#2E0F14' : '#FFFFFF'}" aria-pressed="${on}" aria-label="${esc(c.nombre)}">${on ? ICO.check : ''}</button>`; }).join('')}</div>
       ${hexCampo('wiz', wiz.hex, wiz.colorNombre || nombreColorCercano(wiz.hex))}
       ${wiz.cat === 'accesorios' ? filaColor2('Segundo color') : ''}
-      <button type="button" class="btn soft" data-a="wiz-foto-abrir">${ICO.dropper}Tomar color de una foto</button>
-      ${lienzoFoto('wiz')}${lectura}`;
+      ${typeof bloqueEscaner === 'function' ? bloqueEscaner('wiz', { conToggleFoto: true }) : `<button type="button" class="btn soft" data-a="wiz-foto-abrir">${ICO.dropper}Tomar color de una foto</button>${lienzoFoto('wiz')}`}${lectura}`;
   }
   const usaTextura = wiz.estampado === 'animal' || D.prendas.some(p => estKey(p.estampado) === 'animal');
   return cab + `<h1 class="page-title">Estampado</h1><div class="hero-prenda c-${wiz.cat}">${dibujoDe(tmp)}</div><hr>
@@ -472,8 +492,8 @@ function vProbarColor() {
   return cabeza('Probar color', { a: 'ir-sub' }) + `
     <div class="probar-hero">${dibujoDe({ categoria: 'superior', nombre: 'Suéter', hex: probarHex })}
       <button type="button" class="gotero" data-a="pr-foto-abrir" aria-label="Tomar color de una foto">${ICO.dropper}</button></div>
-    ${lienzoFoto('pr')}
     ${hexCampo('pr', probarHex, nombreColorCercano(probarHex))}
+    ${typeof bloqueEscaner === 'function' ? bloqueEscaner('pr', { conToggleFoto: false }) : lienzoFoto('pr')}
     <div class="veredicto ${enPaleta ? '' : 'no'}">${enPaleta ? ICO.check : ICO.alert}<span><b>${enPaleta ? 'En tu paleta' : top && top.evitar ? 'Mejor lejos del rostro' : 'Fuera de tu paleta'}</b>
       <span>${esc(enPaleta ? estacion() : top && top.evitar ? 'Se parece a ' + top.c.nombre.toLowerCase() : mejor ? 'Lo más cercano: ' + corto(mejor.c.nombre).toLowerCase() : estacion())}</span></span></div>
     ${comb.length ? `<h2 class="sec-title">Combínalo con</h2><div class="circulos">${comb.map(c => `<span><i style="background:${c.hex}"></i>${esc(c.nombre)}</span>`).join('')}</div>` : ''}
@@ -508,9 +528,10 @@ const bloqueAcentos = (accion, hex) => `<div class="acentos">${ACENTOS_CURADOS.m
   return `<button type="button" data-a="${accion}" data-v="${a.hex}" style="--c:${a.hex};--cm:${a.claro}" aria-pressed="${on}" aria-label="${a.nombre}">${on ? ICO.check : ''}</button>`; }).join('')}</div>`;
 
 function vApariencia() {
-  if (!aparDraft) aparDraft = { tema: temaApp, accent: acentoActual(), antes: { tema: temaApp } };
+  if (!aparDraft) aparDraft = { tema: temaApp, accent: acentoActual(), estilo: estiloPrendas, antes: { tema: temaApp, estilo: estiloPrendas } };
   return cabeza('Apariencia', { a: 'ir-sub', v: perfDesde }) + bloqueTemas('apar-tema', aparDraft.tema) + `
     <div class="fila suelta doble"><span class="tx"><span class="nm">Automático</span></span>${sw('apar-auto', aparDraft.tema === 'auto', '', 'Seguir el tema del teléfono')}</div>
+    <h2 class="sec-title">Estilo de prendas</h2>${segmento('apar-estilo-prendas', [['real', 'Realista'], ['svg', 'Ilustración']], aparDraft.estilo || estiloPrendas, 'Estilo de prendas')}
     <h2 class="sec-title">Color de acento</h2>${bloqueAcentos('apar-acento', aparDraft.accent)}`;
 }
 
@@ -556,6 +577,7 @@ function vAjustesPerfil() {
   return cabeza('Ajustes', { a: 'ir-sub' }) + `
     ${enlace('Apariencia', 'perf-abrir-apariencia')}${bloqueTemas('aj-tema', temaApp)}
     <div class="fila"><span class="tx"><span class="nm">Automático</span><span class="sub">Sigue el tema del teléfono</span></span>${sw('aj-auto', temaApp === 'auto', '', 'Seguir el tema del teléfono')}</div>
+    <h2 class="sec-title con-linea">Estilo de prendas</h2>${segmento('aj-estilo-prendas', [['real', 'Realista'], ['svg', 'Ilustración']], estiloPrendas, 'Estilo de prendas')}
     <h2 class="sec-title con-linea">Color de acento</h2>${bloqueAcentos('aj-acento', acentoActual())}
     <div class="con-linea">${enlace(ICO.cloud + 'Sincronización', 'perf-abrir-sync')}</div>
     <div class="fila suelta"><span class="tx"><span class="nm">Automática</span><span class="sub">${n ? plural(n, 'cambio pendiente', 'cambios pendientes') : 'Todo sincronizado'}</span></span>${sw('sync-auto', autoSync, '', 'Sincronización automática')}</div>
@@ -585,37 +607,7 @@ function stickyCtaActual() {
   return '';
 }
 
-/* Foto: se toca la tela para leer su color. d = 'pr' (Probar color) | 'wiz' (Nueva prenda) */
-function leerFoto(file, d) {
-  if (!file) return;
-  const url = URL.createObjectURL(file), img = new Image();
-  img.onerror = () => { URL.revokeObjectURL(url); toast('No se pudo abrir esa foto. Prueba con otra.'); };
-  img.onload = () => {
-    URL.revokeObjectURL(url);
-    const cv = $(d + '-canvas'); if (!cv) return;
-    const k = Math.min(1, 900 / Math.max(img.width, img.height));
-    cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
-    cv.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0, cv.width, cv.height);
-    $(d + '-lienzo').hidden = false;
-    $(d + '-lienzo').scrollIntoView({ block: 'center', behavior: 'smooth' });
-    cv.onclick = e => {
-      const r = cv.getBoundingClientRect(), en = (v, max) => Math.max(0, Math.min(max - 1, Math.round(v)));
-      const res = analizarZonaFoto(cv, en((e.clientX - r.left) * cv.width / r.width, cv.width), en((e.clientY - r.top) * cv.height / r.height, cv.height));
-      if (!res) return;
-      if (d === 'pr') probarHex = res.hex;
-      else if (wiz) {
-        wiz.hex = res.hex;
-        wiz.colorNombre = nombreColorCercano(res.hex);
-        if (res.esEstampado && hexOk(res.hex2)) { wiz.hex2 = res.hex2; if (!wiz.estampado && wiz.cat !== 'accesorios') wiz.estampado = 'rayas'; }
-      }
-      render();
-      subir();
-      toast(d === 'wiz' && res.esEstampado ? 'Leí dos colores: revisa el estampado en el siguiente paso' : 'Color leído: ' + res.hex, 3500);
-    };
-    toast('Toca la tela en la foto para leer su color', 3500);
-  };
-  img.src = url;
-}
+/* La lectura de fotos y el escáner local viven en scanner.js */
 
 /* ============================================================
    ACCIONES DE INVENTARIO, WIZARD Y PERFIL
@@ -703,6 +695,7 @@ const ACC_WARDROBE = {
       D.prendas = D.prendas.filter(x => x.id !== p.id);
       D.combinaciones = D.combinaciones.filter(c => c.superior !== p.id && c.pantalon !== p.id && c.capa !== p.id && c.zapato_1 !== p.id && c.zapato_2 !== p.id);
       D.reglas = D.reglas.filter(r => r.si !== p.id && r.entonces !== p.id);
+      if (typeof borrarFotoLocal === 'function') borrarFotoLocal(p.id);
       encolar({ action: 'prenda.delete', id: p.id });
       construir(); guardar(); if (az.listo) conservarOutfitHoy(); revalidar(); subVista = ''; render();
       toast('Prenda eliminada');
@@ -711,6 +704,7 @@ const ACC_WARDROBE = {
 
   /* --- WIZARD NUEVA PRENDA --- */
   'inv-abrir-wizard'(el) {
+    if (typeof limpiarEscaner === 'function') limpiarEscaner('wiz');
     wiz = crearWizardInicial('', el.dataset.cat || '');
     invBannerGuardada = false;
     tab = 'inventario';
@@ -718,7 +712,7 @@ const ACC_WARDROBE = {
     render();
     subir();
   },
-  'wiz-cancelar'() { wiz = null; subVista = ''; render(); subir(); },
+  'wiz-cancelar'() { if (typeof limpiarEscaner === 'function') limpiarEscaner('wiz'); wiz = null; subVista = ''; render(); subir(); },
   'wiz-grupo'(el) { if (!wiz) return; const i = Number(el.dataset.v); wiz.grupo = wiz.grupo === i ? -1 : i; render(); },
   /* Desde Revisar: se corrige un paso y se regresa a la revisión */
   'wiz-paso'(el) { if (wiz) { wiz.revisado = true; wiz.paso = Number(el.dataset.v); render(); subir(); } },
@@ -785,7 +779,10 @@ const ACC_WARDROBE = {
       estampado: wiz.cat === 'accesorios' ? '' : wiz.estampado,
       corte: wiz.corte
     };
+    const fotoParaGuardar = wiz.fotoDataUrl || '';
     guardarCorteLocal(id, wiz.corte);
+    if (fotoParaGuardar && typeof guardarFotoLocal === 'function') guardarFotoLocal(id, fotoParaGuardar);
+    if (typeof limpiarEscaner === 'function') limpiarEscaner('wiz');
     const { combinaciones, reglas } = generarCombosPara(prenda, val.ref);
     D.prendas.push(prenda);
     combinaciones.forEach(c => D.combinaciones.push(c));
@@ -807,6 +804,7 @@ const ACC_WARDROBE = {
   'perf-sel-color'(el) { perfSel = el.dataset.id; render(); },
   'pr-foto-abrir'() { const inp = $('pr-foto'); if (inp) inp.click(); },
   'pr-agregar-prenda'() {
+    if (typeof limpiarEscaner === 'function') limpiarEscaner('wiz');
     wiz = crearWizardInicial(probarHex, 'superior');
     tab = 'inventario';
     subVista = 'inv-nueva';
@@ -850,10 +848,12 @@ const ACC_WARDROBE = {
     render();
   },
   'apar-acento'(el) { aparDraft.accent = el.dataset.v; aplicarColor(aparDraft.accent); render(); },
+  'apar-estilo-prendas'(el) { aparDraft.estilo = el.dataset.v === 'svg' ? 'svg' : 'real'; ponerEstiloPrendas(aparDraft.estilo, true); render(); },
   'apar-aplicar'() {
     const d = aparDraft;
     aparDraft = null;
     aplicarTema(d.tema);
+    if (d.estilo) ponerEstiloPrendas(d.estilo);
     if (!mismoHex(d.accent, acentoActual())) ponerPref('color_app', d.accent);
     aplicarColor();
     subVista = perfDesde;
@@ -866,7 +866,73 @@ const ACC_WARDROBE = {
     aplicarTema(temaApp === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : 'auto');
     render();
   },
+  'aj-estilo-prendas'(el) { ponerEstiloPrendas(el.dataset.v); render(); toast(estiloPrendas === 'real' ? 'Vista realista activa' : 'Vista ilustración activa', 2500); },
   'aj-acento'(el) { ponerPref('color_app', el.dataset.v); render(); },
+
+  /* --- ESCÁNER Y FOTOS LOCALES --- */
+  'inv-modo-foto'(el) {
+    const p = PID[invPrendaId];
+    if (!p) return;
+    ponerUsaFotoReal(p.id, el.dataset.v === 'real');
+    render();
+  },
+  'det-escaner-abrir'(el) {
+    if (typeof getScan !== 'function') return;
+    const s = getScan('det');
+    s.abierto = true;
+    s.prendaId = el.dataset.id || invPrendaId;
+    render();
+  },
+  'det-escaner-cerrar'() { if (typeof limpiarEscaner === 'function') limpiarEscaner('det'); render(); },
+  'det-foto-guardar'(el) {
+    const id = el.dataset.id || invPrendaId;
+    const s = typeof getScan === 'function' ? getScan('det') : null;
+    if (!id || !s || !s.cutoutUrl) return;
+    guardarFotoLocal(id, s.cutoutUrl);
+    limpiarEscaner('det');
+    render();
+    toast('Foto real guardada en este dispositivo', 3200);
+  },
+  'det-foto-aplicar'(el) {
+    const id = el.dataset.id || invPrendaId;
+    const p = PID[id];
+    const s = typeof getScan === 'function' ? getScan('det') : null;
+    if (!p || !s) return;
+    if (s.cutoutUrl) guardarFotoLocal(id, s.cutoutUrl);
+    const res = s.resultado;
+    if (res && hexOk(res.hex)) {
+      const cambios = { hex: res.hex };
+      if (res.esEstampado && hexOk(res.hex2) && p.categoria !== 'accesorios') {
+        cambios.hex2 = res.hex2;
+        if (res.patron) cambios.estampado = res.patron;
+      }
+      cambiarPrenda(p, cambios);
+    }
+    limpiarEscaner('det');
+    render();
+    toast('Foto y color actualizados', 3200);
+  },
+  'det-foto-quitar'(el) {
+    const id = el.dataset.id || invPrendaId;
+    if (!id) return;
+    hojaConfirmar('Quitar foto real', 'La prenda volverá a mostrarse con su plantilla realista.', 'Quitar', () => {
+      borrarFotoLocal(id);
+      render();
+      toast('Foto real eliminada');
+    });
+  },
+  'scan-archivo'(el) { const inp = $(`${el.dataset.ctx || 'wiz'}-foto`); if (inp) inp.click(); },
+  'scan-camara'(el) { if (typeof abrirCamaraEscaner === 'function') abrirCamaraEscaner(el.dataset.ctx || 'wiz'); },
+  'scan-cam-cerrar'() { if (typeof cerrarCamaraEscaner === 'function') cerrarCamaraEscaner(); render(); },
+  'scan-cam-capturar'(el) { if (typeof capturarCamaraEscaner === 'function') capturarCamaraEscaner(el.dataset.ctx || 'wiz'); },
+  'scan-pegar'(el) { if (typeof pegarFotoEscaner === 'function') pegarFotoEscaner(el.dataset.ctx || 'wiz'); },
+  'scan-balance'(el) { if (typeof alternarBalanceEscaner === 'function') alternarBalanceEscaner(el.dataset.ctx || 'wiz'); },
+  'scan-usar-foto'(el) { if (typeof alternarUsarFotoEscaner === 'function') alternarUsarFotoEscaner(el.dataset.ctx || 'wiz'); },
+  'scan-tap'(el, ev) {
+    if (!ev || typeof muestrearPuntoEscaner !== 'function') return;
+    const img = el.querySelector('img') || el;
+    muestrearPuntoEscaner(el.dataset.ctx || 'wiz', ev.clientX, ev.clientY, img);
+  },
   'sync-auto'() {
     autoSync = !autoSync;
     ls.set(K.autosync, autoSync);
